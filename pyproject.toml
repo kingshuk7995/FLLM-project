@@ -1,0 +1,24 @@
+[project]
+name = "fllm-project"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Kingshuk7995", email = "kingshukpatra11@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "datasets",
+    "matplotlib",
+    "numpy",
+    "pandas",
+    "torch",
+    "transformers",
+]
+
+[project.scripts]
+fllm-project = "fllm_project:main"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
