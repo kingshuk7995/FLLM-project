@@ -1,24 +1,23 @@
 [project]
 name = "fllm-project"
 version = "0.1.0"
-description = "Add your description here"
+description = "A repository for the assignments and projects for the course Foundation of Large Language Models(AI60213)"
 readme = "README.md"
 authors = [
     { name = "Kingshuk7995", email = "kingshukpatra11@gmail.com" }
 ]
 requires-python = ">=3.13"
 dependencies = [
-    "datasets",
-    "matplotlib",
-    "numpy",
-    "pandas",
-    "torch",
-    "transformers",
+    "datasets>=5.0.1",
+    "ipykernel>=7.3.0",
+    "jupyter>=1.1.1",
+    "matplotlib>=3.11.2",
+    "notebook>=7.6.2",
+    "numpy>=2.5.3",
+    "pandas>=3.0.5",
+    "torch>=2.14.0",
+    "transformers>=5.17.0",
 ]
 
 [project.scripts]
 fllm-project = "fllm_project:main"
-
-[build-system]
-requires = ["uv_build>=0.12.5,<0.13.0"]
-build-backend = "uv_build"
