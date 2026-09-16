@@ -8,3 +8,6 @@ wheels/
 
 # Virtual environments
 .venv
+
+Assignment1/.ipynb_checkpoints
+Assignment1/*.pt
