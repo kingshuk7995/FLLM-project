@@ -1,683 +1,364 @@
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
-\usepackage{siunitx}
-\usepackage{titlesec}
-\usepackage{enumitem}
-
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsmath,amssymb}
 \usepackage{booktabs}
-\usepackage[expansion=false]{microtype}
-\usepackage{xcolor}
-\usepackage{hyperref}
-\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{microtype}
 \usepackage{caption}
-\usepackage[most]{tcolorbox}
-\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
 
-%======================= COLORS =======================
-\definecolor{brandblue}{RGB}{24, 76, 120}
-\definecolor{codebg}{RGB}{248, 249, 250}
-\definecolor{codeframe}{RGB}{220, 224, 230}
-\definecolor{commentgreen}{RGB}{34, 139, 34}
+\setlist{leftmargin=*, itemsep=2pt, topsep=3pt}
+\captionsetup{font=small, labelfont=bf}
 
-\definecolor{takeawayfill}{RGB}{232, 241, 250}
-\definecolor{takeawayline}{RGB}{24, 76, 120}
-\definecolor{resultfill}{RGB}{232, 247, 236}
-\definecolor{resultline}{RGB}{40, 130, 80}
-\definecolor{cautionfill}{RGB}{253, 240, 224}
-\definecolor{cautionline}{RGB}{198, 112, 24}
-\definecolor{defnfill}{RGB}{243, 235, 250}
-\definecolor{defnline}{RGB}{110, 60, 160}
-
-%======================= HYPERREF =======================
-\hypersetup{
-    colorlinks=true,
-    linkcolor=brandblue,
-    citecolor=brandblue,
-    urlcolor=brandblue
-}
-
-%======================= LISTINGS =======================
-\lstset{
-    backgroundcolor=\color{codebg},
-    frame=single,
-    framerule=0.5pt,
-    rulecolor=\color{codeframe},
-    basicstyle=\ttfamily\small,
-    breaklines=true,
-    columns=fullflexible,
-    keepspaces=true,
-    showstringspaces=false,
-    commentstyle=\color{commentgreen},
-    keywordstyle=\color{brandblue}\bfseries,
-    upquote=true
-}
-
-%======================= COLORFUL CALLOUT BOXES =======================
-\newtcolorbox{takeawaybox}[1][Key Takeaway]{%
-    enhanced, breakable, colback=takeawayfill, colframe=takeawayline,
-    fonttitle=\bfseries, title=#1, arc=2pt, boxrule=0.8pt,
-    left=6pt, right=6pt, top=4pt, bottom=4pt
-}
-\newtcolorbox{resultbox}[1][Result]{%
-    enhanced, breakable, colback=resultfill, colframe=resultline,
-    fonttitle=\bfseries, title=#1, arc=2pt, boxrule=0.8pt,
-    left=6pt, right=6pt, top=4pt, bottom=4pt
-}
-\newtcolorbox{cautionbox}[1][Caveat]{%
-    enhanced, breakable, colback=cautionfill, colframe=cautionline,
-    fonttitle=\bfseries, title=#1, arc=2pt, boxrule=0.8pt,
-    left=6pt, right=6pt, top=4pt, bottom=4pt
-}
-\newtcolorbox{defnbox}[1][Definition]{%
-    enhanced, breakable, colback=defnfill, colframe=defnline,
-    fonttitle=\bfseries, title=#1, arc=2pt, boxrule=0.8pt,
-    left=6pt, right=6pt, top=4pt, bottom=4pt
-}
-
-%======================= SECTION COLORS =======================
-\titleformat{\section}
-  {\normalfont\Large\bfseries\color{brandblue}}{\thesection}{1em}{}
-\titleformat{\subsection}
-  {\normalfont\large\bfseries\color{brandblue!80}}{\thesubsection}{1em}{}
-
-\newcommand{\Rdim}{r}
-
-\title{\vspace{-1.5em}Assignment 1 --- Auditing and Exploiting Low-Rank Approximation's Assumptions\\
-\large Foundation of Large Language Models (AI60213)}
-\author{Group 10: \\
-Shubhajeet Das \\
-Kingshuk Patra \\
-P S Dharanidhar Ram \\
-Hansini Arangi
-}
+\title{Assignment 1 --- Auditing and Exploiting Low-Rank Approximation's Assumptions\\[2pt]
+\large Foundation of Large Language Models (AI60213) --- Reflection Report}
+\author{%
+\textbf{Group 10}\\[6pt]
+\begin{tabular}{c@{\hspace{1.5em}}c@{\hspace{1.5em}}c@{\hspace{1.5em}}c}
+Shubhajeet Das & Kingshuk Patra & P S Dharanidhar Ram & Hansini Arangi \\
+\small 24AI10031 & \small 24AI10031 & \small 24AI10004 & \small 24AI10018
+\end{tabular}}
 \date{}
 
 \begin{document}
 \maketitle
-\vspace{-2em}
+\vspace{-1em}
 
 \begin{abstract}
-\noindent This report audits, and then exploits, the low-rank assumption behind Low-Rank
-Adaptation (LoRA) on \texttt{bert-base-uncased}. \textbf{Part 1} empirically measures how
-low-rank the weight update from ordinary full fine-tuning actually is, using the singular
-value spectrum of $\Delta W$ on two GLUE tasks (SST-2, MRPC). \textbf{Part 2} uses that
-empirical evidence to compare uniform-rank LoRA, SVD-informed variable-rank LoRA, selective
-full fine-tuning, and hybrid schemes under matched parameter budgets, with an exact parameter
-and GPU-memory accounting. \textbf{Part 3} extends LoRA beyond dense linear layers to the
-token embedding table, deriving a lookup-compatible low-rank decomposition and testing
-whether adapting the embedding layer helps. Throughout, findings that recur across parts
-(e.g.\ that effective rank collapses in deeper/later layers, and that uniform small-rank
-LoRA is a strong baseline) are stated once and cross-referenced rather than repeated.
+\noindent This report accompanies our notebook and follows its order. \textbf{Part 1} measures
+how low-rank the full fine-tuning update $\Delta W$ of \texttt{bert-base-uncased} really is on
+SST-2 and MRPC. \textbf{Part 2} uses that profile to compare uniform-rank LoRA, variable-rank
+LoRA allocated from Part~1, and different ways of placing LoRA and full fine-tuning (FFT)
+across layers. \textbf{Part 3} derives, implements and tests LoRA for the token embedding
+table. In short, $\Delta W$ is low-rank but not uniformly so. Using that profile directly did
+not beat uniform $r=8$, while where the adapters are placed mattered more. The embedding
+update is close to full rank, and a rank-8 embedding adapter does not help.
 \end{abstract}
 
 %=====================================================================
-\section{Background and Shared Experimental Setup}
+\section{Common Setup}
 \label{sec:setup}
 
-All three parts of this report share the same base model, tasks, and full fine-tuning
-reference run; that shared setup is stated once here and referenced throughout.
+\textbf{Model and tasks.} \texttt{bert-base-uncased} (12 layers, $d=768$, $d_{ff}=3072$,
+$V=30{,}522$, $109{,}483{,}778$ parameters with a 2-way head). SST-2 (sentiment, 67k train /
+872 dev) and MRPC (paraphrase, 3.7k train / 408 dev). All runs use seed 42 and
+\texttt{max\_len}$=128$.
 
-\textbf{Model.} \texttt{bert-base-uncased}: 12 Transformer encoder layers, hidden size
-$d=768$, feed-forward size $d_{ff}=3072$, 12 attention heads, vocabulary size $V=30{,}522$,
-maximum position embeddings $512$, and $\approx 109$--$110$M parameters in total (the exact
-breakdown is derived in Section~\ref{sec:params}).
-
-\textbf{Tasks.} Two GLUE tasks were used, deliberately, rather than just one, so that any
-observed pattern (e.g.\ in effective rank) can be checked for whether it is a property of the
-\emph{model} (holds for both tasks) or of the \emph{task} (differs between them):
-\begin{itemize}[leftmargin=*]
-    \item \textbf{SST-2} (sentiment classification, 2 classes): $67{,}349$ training examples,
-    $872$-example development set.
-    \item \textbf{MRPC} (sentence-pair equivalence, 2 classes): $\approx 3.7$k training
-    examples.
-\end{itemize}
-
-\textbf{Full fine-tuning reference run.} To have genuine ground truth for ``how low-rank is a
-real weight update,'' both tasks were first fully fine-tuned with no LoRA involved: 2 epochs,
-batch size 64, learning rate $2\times 10^{-5}$, linear warmup (6\%) + linear decay,
-$\texttt{max\_len}=128$. This checkpoint is reused as the reference $\Delta W$ in Parts 1--3.
-
-\begin{center}
-\begin{tabular}{lccc}
-\toprule
-Task & Train size & Epochs & Final val.\ accuracy \\
-\midrule
-SST-2 & $\sim$67k & 2 & $0.9266$ \\
-MRPC  & $\sim$3.7k & 2 & $0.7500$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\subsection{LoRA: General Formulation}
-\label{sec:lora-formula}
-
-Since all three parts build on LoRA, its general form is defined once here. For a frozen
-weight matrix $W \in \mathbb{R}^{d_{out}\times d_{in}}$ used in a linear layer, LoRA
-reparameterizes the fine-tuning update as a low-rank product:
-\begin{defnbox}[LoRA Update Rule (Linear Layers)]
+\textbf{LoRA.} For a frozen linear weight $W\in\mathbb{R}^{d_{out}\times d_{in}}$,
 \[
-h = Wx + \frac{\alpha}{\Rdim}\,B A x, \qquad A \in \mathbb{R}^{\Rdim \times d_{in}},\ B \in \mathbb{R}^{d_{out}\times \Rdim},
+h = Wx + \tfrac{\alpha}{r}\,BAx,\qquad A\in\mathbb{R}^{r\times d_{in}},\ B\in\mathbb{R}^{d_{out}\times r},
 \]
-with $W$ frozen and only $A, B$ trained. $A$ sits on the input side because the input
-dimension $d_{in}$ is contracted through matrix multiplication. The number of trainable
-parameters contributed by one LoRA module is $\Rdim (d_{in}+d_{out})$, and $\alpha/\Rdim$ is a
-fixed scaling factor applied to the low-rank update.
-\end{defnbox}
-\noindent In this work LoRA is applied to the six linear projections per encoder layer
-(\texttt{query}, \texttt{key}, \texttt{value}, \texttt{attention.output.dense},
-\texttt{intermediate.dense}, \texttt{output.dense}), but \emph{not} to
-\texttt{bert.pooler.dense} (kept frozen in every configuration) or to \texttt{classifier}
-(always trained from random initialization, since it is task-specific and has no pretrained
-prior). Part 3 (Section~\ref{sec:embedding}) extends this formulation to the embedding table,
-which is a lookup operation rather than a matrix multiplication and therefore needs a
-different derivation.
+with $A$ Kaiming-initialised and $B=0$, so the adapter starts as a no-op. One adapter costs
+$r(d_{in}+d_{out})$ parameters. We use $\alpha=16$ throughout. Adapters target the six
+projections of every encoder layer (Q, K, V, O, FFN\_in, FFN\_out). The pooler stays frozen,
+and the randomly initialised classifier ($1{,}538$ parameters) is always trained.
 
 %=====================================================================
-\section{Part 1: Auditing the Low-Rank Hypothesis Empirically}
+\section{Part 1: Auditing the Low-Rank Hypothesis}
 \label{sec:part1}
 
-The goal of Part 1 is to test, empirically and without relying on the LoRA paper's claim,
-whether the weight update produced by ordinary full fine-tuning (Section~\ref{sec:setup}) is
-actually low-rank.
+\subsection{Full fine-tuning, \texorpdfstring{$\Delta W$}{Delta W} and effective rank}
 
-\subsection{Method: Effective Rank via SVD}
-
-For every 2D weight matrix $W_\ell$ in the encoder body (Q, K, V, O projections and the two
-FFN matrices, across all 12 layers), the update
-$\Delta W_\ell = W_\ell^{(\text{finetuned})} - W_\ell^{(\text{pretrained})}$
-was computed, and its singular value spectrum obtained via SVD. A raw list of 768 (or 3072)
-singular values per matrix is not by itself informative about ``how low-rank'' the update is,
-so it is condensed into a single number:
-
-\begin{defnbox}[Effective Rank $k_\eta$]
-The smallest $k$ such that
+Both tasks were fully fine-tuned (AdamW, lr $2\times10^{-5}$, weight decay $0.01$, batch 64,
+2 epochs, 6\% warm-up then linear decay). Final dev accuracy was $0.9266$ on SST-2 and
+$0.7500$ on MRPC. For each of the $12\times6=72$ encoder matrices per task we computed
+$\Delta W_\ell = W_\ell^{\text{ft}} - W_\ell^{\text{pre}}$ and its singular values. The
+\emph{effective rank} $k_\eta$ is the smallest $k$ with
 \[
-\sum_{i=1}^{k}\sigma_i^2 \;\ge\; \eta \sum_{i=1}^{n}\sigma_i^2 \;=\; \eta\,\lVert \Delta W_\ell\rVert_F^2,
+\textstyle\sum_{i\le k}\sigma_i^2 \;\ge\; \eta\,\lVert\Delta W_\ell\rVert_F^2
+= \eta\sum_i\sigma_i^2,\qquad \eta\in\{0.90,\,0.99\}.
 \]
-i.e.\ the smallest $k$ whose top-$k$ singular values capture a fraction $\eta$ of the squared
-Frobenius norm (energy), consistent with $\lVert \Delta W\rVert_F^2 = \sum_i \sigma_i^2$. Two
-thresholds, $\eta \in \{0.90, 0.99\}$, are reported because a single cutoff can hide how
-quickly the spectrum decays: a matrix could need only a few directions to reach 90\% of its
-energy yet need many more to reach 99\%, if it has a long tail of small but non-zero singular
-values. Comparing $k_{90}$ and $k_{99}$ side by side makes that tail visible.
-\end{defnbox}
+Reporting both thresholds shows the tail of the spectrum: a large gap between $k_{90}$ and
+$k_{99}$ means many small but non-zero directions. The full 144-row table, heatmaps and plots
+are in the notebook. Tables~\ref{tab:type} and~\ref{tab:depth} summarise them.
 
-\subsection{Effective Rank: Summary by Matrix Type}
-
-Each individual matrix (12 layers $\times$ 6 matrix types $\times$ 2 tasks $=144$ matrices
-total) has its own $k_{90}$/$k_{99}$ value; those were computed in full and used to produce
-depth-vs-rank, type-vs-rank, and heatmap plots (not reproduced in this brief report). The
-table below averages over the 12 layers within each matrix type, which is enough to see the
-type-level trend discussed below.
-
-\begin{center}
+\begin{table}[!ht]
+\centering
+\caption{Mean effective rank by matrix type (12 layers each). Every matrix has maximum rank 768.}
+\label{tab:type}
 \begin{tabular}{lcccc}
 \toprule
-Type & Mean $k_{90}$ (SST-2) & Mean $k_{99}$ (SST-2) & Mean $k_{90}$ (MRPC) & Mean $k_{99}$ (MRPC) \\
+ & \multicolumn{2}{c}{SST-2} & \multicolumn{2}{c}{MRPC} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Type & $k_{90}$ & $k_{99}$ & $k_{90}$ & $k_{99}$ \\
 \midrule
-Q        & 182.50 & 438.50 & 134.75 & 404.25 \\
-K        & 194.00 & 449.50 & 144.50 & 414.17 \\
-V        & 163.58 & 413.83 &  86.58 & 356.50 \\
-O        & 156.83 & 411.00 &  80.92 & 352.75 \\
-FFN\_in  & 349.17 & 655.33 & 266.75 & 618.75 \\
-FFN\_out & 248.42 & 593.08 & 137.00 & 499.42 \\
+Q        & 182.5 & 438.5 & 134.8 & 404.3 \\
+K        & 194.0 & 449.5 & 144.5 & 414.2 \\
+V        & 163.6 & 413.8 &  86.6 & 356.5 \\
+O        & 156.8 & 411.0 &  80.9 & 352.8 \\
+FFN\_in  & 349.2 & 655.3 & 266.8 & 618.8 \\
+FFN\_out & 248.4 & 593.1 & 137.0 & 499.4 \\
 \bottomrule
 \end{tabular}
-\end{center}
+\end{table}
 
-For reference, the full matrix shapes are $768\times 768$ for Q/K/V/O and
-$3072\times 768$ (or its transpose) for the FFN matrices, so even the largest effective ranks
-above ($k_{99}\approx 650$--$700$) are still well below full rank
-($\min(768,3072)=768$), consistent with the low-rank hypothesis holding, albeit far less
-tightly than the small $r\in\{4,8,16\}$ typically used in practice.
+\begin{table}[!ht]
+\centering
+\caption{Mean effective rank per layer (over the six matrix types).}
+\label{tab:depth}
+\small
+\begin{tabular}{l*{12}{c}}
+\toprule
+Layer & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 \\
+\midrule
+SST-2 $k_{90}$ & 290 & 278 & 275 & 274 & 273 & 263 & 247 & 214 & 172 & 140 & 108 & 57 \\
+MRPC  $k_{90}$ & 249 & 221 & 201 & 192 & 170 & 158 & 138 & 119 &  83 &  70 &  66 & 34 \\
+SST-2 $k_{99}$ & 547 & 536 & 535 & 539 & 541 & 537 & 528 & 507 & 471 & 445 & 413 & 324 \\
+MRPC  $k_{99}$ & 527 & 507 & 496 & 495 & 484 & 476 & 462 & 442 & 401 & 380 & 361 & 262 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\subsection{Reflection: Pattern Across Layers, Depth, and Tasks}
+No matrix is full rank (the largest $k_{99}$ is 696 of 768), so $\Delta W$ is low-rank.
+However, a 90\% fit typically needs 100--350 directions, far more than the $r\in\{4,8,16\}$
+used in practice.
 
-\begin{takeawaybox}[Reflection --- Pattern Across Matrix Types]
-Effective rank is \emph{not} uniform across matrix type. FFN matrices consistently carry the
-highest intrinsic rank (mean $k_{90} \approx 349$ for FFN\_in on SST-2, $267$ on MRPC ---
-roughly double any attention matrix), consistent with FFN weights being much larger
-($3072\times 768$ vs.\ $768\times 768$) and doing more of the heavy transformation work per
-layer. Among attention projections, Q and K have higher effective rank than V and O (SST-2:
-$Q{=}182$, $K{=}194$ vs.\ $V{=}164$, $O{=}157$) --- the output projection O is the lowest-rank
-matrix in the attention block in both tasks, suggesting the update needed to reshape
-post-attention output is more compressible than the update needed to reshape the query/key
-similarity space.
-\end{takeawaybox}
+\subsection{Reflection 1}
 
-\begin{takeawaybox}[Reflection --- Depth and Cross-Task Consistency]
-Effective rank decreases \emph{monotonically with depth} in both tasks. On SST-2, layer $0$'s
-O matrix has $k_{90}=215$, falling to $k_{90}=23$ by layer $11$ --- roughly a $9\times$ drop.
-MRPC shows the identical shape (layer $0$ O$=155\to$ layer $11$ O$=6$), just at lower absolute
-values throughout. This means: (a) early layers need broad, high-rank updates, plausibly
-because they adapt general-purpose lower-level representations toward task-specific input
-processing; (b) late layers need only narrow, low-rank tweaks, since their representations are
-already close to what is needed; (c) this depth pattern is \emph{architectural}, not
-task-specific, since both curves share the same shape --- but the \emph{magnitude} is
-task-dependent (MRPC's smaller, less complex dataset needs less rank everywhere than SST-2's
-larger one).
-\end{takeawaybox}
+\textbf{Q1 --- Pattern across matrix types.} Effective rank is not uniform across matrix types.
+FFN\_in has the highest rank ($k_{90}\approx349$ on SST-2 and 267 on MRPC, nearly twice any
+attention matrix), followed by FFN\_out. Within attention, Q and K have higher rank than V and
+O, and O is the lowest in both tasks. This suggests that changes to the query/key similarity
+space spread over more directions than changes to the value/output path.
 
-\begin{resultbox}[Implication for Rank Allocation]
-A uniform rank $r$ (vanilla LoRA) is mismatched with the actual capacity needed at every
-layer. Setting $r=8$ (or any small fixed value) across all 12 layers under-provisions early
-layers, where true effective rank is $150$--$450$, while a rank large enough to cover early
-layers would massively over-parameterize late layers, where true rank collapses to single
-digits. This motivates (i) allocating more LoRA rank to early/bottom layers and less to
-late/top layers, and (ii) giving FFN matrices more rank than attention projections at the same
-depth, since FFN consistently needs $1.5$--$2\times$ the rank of Q/K/V/O throughout the
-network. \textbf{Part 2 tests this prediction directly.}
-\end{resultbox}
+\textbf{Q2 --- Depth and consistency across tasks.} Effective rank falls with depth in both
+tasks. MRPC declines steadily from layer 0. SST-2 stays roughly flat up to layer 6 and then
+drops sharply (layer-mean $k_{90}$: $290\to57$). The collapse varies by matrix type:
+FFN\_out and O collapse by layer 11 (SST-2: 6 and 23; MRPC: 3 and 6), whereas K
+stays high (SST-2: 114; MRPC: 92). As a result, the ranking of types changes with depth, from
+FFN-dominated in early layers to Q/K-dominated in the last layer.
+
+\emph{Model or task?} Both. The \emph{shape} is shared: the same ranking of types and the
+same decline with depth appear in both tasks, so the shape is a property of the model. The
+\emph{magnitude} depends on the task: MRPC is lower at every layer and for every type. This
+is consistent with MRPC's far smaller number of optimisation steps (116 vs.\ 2{,}106), which
+gives the update fewer chances to spread into additional directions.
+
+\textbf{Q3 --- Implication for rank allocation.} On this evidence, a single uniform $r$ is a
+poor match. A fixed small $r$ is far below the measured rank of early layers and FFN matrices,
+while an $r$ large enough for them would waste capacity on late O/FFN\_out matrices whose
+rank collapses to single digits. The data therefore suggest a non-uniform allocation, with
+more rank for lower layers and FFN matrices and less for upper V/O/FFN\_out. Part~2 tests
+whether this also improves accuracy.
 
 %=====================================================================
 \section{Part 2: Rank Allocation and Layer-wise Adaptation}
 \label{sec:part2}
 
-Part 1 established that effective rank varies strongly by matrix type and by depth. Part 2
-uses that evidence to ask: for a \emph{fixed} trainable-parameter budget, is it better to
-(a) inject LoRA adapters into the frozen backbone, (b) fully fine-tune a contiguous subset of
-layers, or (c) mix the two? And within LoRA, does allocating rank non-uniformly across layers
-(based on the SVD of the fully fine-tuned weight delta from Part 1) outperform a uniform rank?
-All experiments in this section use SST-2 (Section~\ref{sec:setup}).
+All Part 2 runs use SST-2 and train for 4 epochs. Learning rates are $5\times10^{-4}$ for
+LoRA, $2\times10^{-5}$ for FFT, and a single compromise rate of $10^{-4}$ for the hybrids.
+We report the best dev accuracy over the 4 epochs.
 
-\subsection{Parameter Inventory of BERT-Base}
-\label{sec:params}
+\subsection{LoRA implementation and parameter accounting}
 
-Enumerating \texttt{model.named\_modules()} gives the following linear (\texttt{nn.Linear})
-sub-modules per encoder layer l $ \in \{0,\dots,11\}$:
-
-\begin{center}
-\begin{tabular}{lll}
-\toprule
-Module & Shape (weight, bias) & Parameters \\
-\midrule
-\texttt{bert.encoder.layer.l.attention.self.\{query,key,value\}} & $(768,768) + (768,)$ each & $590{,}592$ each \\
-\texttt{bert.encoder.layer.l.attention.output.dense} & $(768,768) + (768,)$ & $590{,}592$ \\
-\texttt{bert.encoder.layer.l.intermediate.dense} & $(3072,768) + (3072,)$ & $2{,}362{,}368$ \\
-\texttt{bert.encoder.layer.l.output.dense} & $(768,3072) + (768,)$ & $2{,}360{,}064$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-Summing the six linear projections per layer:
-\begin{align*}
-\underbrace{4 \times 590{,}592}_{\text{Q,K,V, attn.output}} + \underbrace{2{,}362{,}368}_{\text{intermediate}} + \underbrace{2{,}360{,}064}_{\text{output}}
-&= 2{,}362{,}368 + 2{,}362{,}368 + 2{,}360{,}064 \\
-&= 7{,}084{,}800 \ \text{params / layer}.
-\end{align*}
-
-Across 12 layers: $12 \times 7{,}084{,}800 = 85{,}017{,}600$. Adding the pooler
-(\texttt{bert.pooler.dense}, $(768,768)+(768,) = 590{,}592$) and the classification head
-(\texttt{classifier}, $(2,768)+(2,) = 1{,}538$):
-
+\texttt{LoRALinear} wraps a frozen \texttt{nn.Linear} and adds
+$\frac{\alpha}{r}(xA^\top)B^\top$. One rank unit costs $768+768=1{,}536$ parameters on
+Q/K/V/O and $768+3072=3{,}840$ on either FFN matrix, i.e.\ $13{,}824$ per layer. Hence
 \[
-\underbrace{85{,}017{,}600}_{\text{encoder linear layers}} + \underbrace{590{,}592}_{\text{pooler}} + \underbrace{1{,}538}_{\text{classifier}} = 85{,}609{,}730 \approx 85.6\text{M params}.
+N_{\text{LoRA}}(r) = 12\cdot13{,}824\,r + 1{,}538 \;\Rightarrow\; N(8)=1{,}328{,}642,
+\qquad N_{\text{6 layers}}(8)=665{,}090 .
 \]
+Fully unfreezing one encoder layer trains $7{,}084{,}800$ linear parameters plus 2 LayerNorms
+($3{,}072$), giving $7{,}087{,}872$. Six layers plus the head give $42{,}528{,}770$. All
+counts match the trainable-parameter counts printed in the notebook. Peak training memory at
+batch 64 and length 128 was measured at 5.0--5.6\,GB, mostly activations. The extra memory
+depends on the method only through gradients and Adam state (12\,B per trainable parameter),
+which is at most $\approx0.5$\,GB here.
 
-The remaining $\approx 23.9$M parameters of the $\approx 109.5$M total live outside the linear
-projections: the word/position/token-type embedding tables
-($30{,}522\times768 + 512\times768 + 2\times768 = 23{,}835{,}648$) and the LayerNorm affine
-parameters $(\gamma,\beta)$ --- one embedding LayerNorm plus two per encoder layer
-($1{,}536$ each) --- contributing a further $1{,}536 + 12\times2\times1{,}536 = 38{,}400$.
-Summing $85{,}609{,}730 + 23{,}835{,}648 + 38{,}400 \approx 109.48$M.
-
-\begin{center}
-\begin{tabular}{lr}
-\toprule
-Component & Parameters \\
-\midrule
-Embeddings (word + position + token-type) & $23{,}835{,}648$ \\
-LayerNorm affine parameters (embedding + $12\times2$ blocks) & $38{,}400$ \\
-Encoder linear layers (12 layers) & $85{,}017{,}600$ \\
-Pooler & $590{,}592$ \\
-Classifier & $1{,}538$ \\
-\midrule
-\textbf{Total} & $\approx 109{,}483{,}778$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\subsection{GPU Memory Budget}
-\label{sec:memory}
-
-A common shorthand is ``weights + gradients + Adam state + activations,'' but the four terms
-do \emph{not} all scale with the same parameter count, and this distinction is exactly what
-makes parameter-efficient fine-tuning memory-efficient:
+\subsection{Configurations}
 
 \begin{itemize}
-\item \textbf{Weight storage} (fp32, 4 bytes/param) applies to \emph{every} parameter in the
-model, frozen or not, since the forward pass needs the full backbone in memory. For
-BERT-base this is a fixed cost of $\approx 109.5\text{M} \times 4\text{B} \approx 438$MB,
-independent of which fine-tuning method is used.
-\item \textbf{Gradients and Adam optimizer state} ($m$ and $v$, 4 bytes each) are only
-materialized for \emph{trainable} parameters. This is the term that PEFT methods actually
-shrink: $4 (\text{grad}) + 4 (m) + 4 (v) = 12$ bytes per trainable parameter, versus 0 extra
-bytes for frozen parameters.
-\item \textbf{Activations} stored for backpropagation scale with
-$\text{batch\_size} \times \text{seq\_len} \times \text{hidden\_dim} \times n_{\text{layers}}$
-for the MLP/attention-output activations, plus an additional
-$O(\text{batch\_size} \times n_{\text{heads}} \times \text{seq\_len}^2)$ term for the
-attention score matrices. Crucially, activation memory depends only on the \emph{forward
-pass} (architecture, batch size, sequence length), \emph{not} on how many parameters are
-trainable --- it is essentially the same whether we run LoRA, selective fine-tuning, or full
-fine-tuning on the same backbone.
+\item \textbf{Capacity (2.2).} \texttt{uniform\_r8}: $r=8$ on all 72 matrices.
+\texttt{variable\_r}: $r_\ell \propto k_{90,\ell}$ from Part~1 (SST-2), with $r_\ell\ge1$. A
+binary search on the common scale factor makes
+$\sum_\ell r_\ell\,(d_{in,\ell}+d_{out,\ell})$ equal to the uniform budget exactly. The
+resulting ranks span 1--15. Their plain mean is 7.1, but weighted by per-rank cost they
+average 8, because the expensive FFN matrices receive above-average rank. We used integer
+ranks rather than the suggested $\{8,16,32\}$ scale, because only integer ranks can hit the
+budget exactly.
+\item \textbf{Placement (2.3).} LoRA ($r=8$) or FFT applied only to the bottom (0--5) or top
+(6--11) half of the encoder, which gives matched budgets within each pair.
+\item \textbf{Hybrid (2.4).} LoRA on one half and FFT on the other.
 \end{itemize}
 
-With $\text{max\_len}=128$, $\text{batch\_size}=64$, empirically measuring
-\texttt{torch.cuda.max\_memory\_allocated()} gives an activation footprint of roughly 5GB.
-Putting the pieces together:
+\emph{Why a matched budget.} A rank-$r$ adapter can represent any update of lower rank, so a
+configuration with more parameters is at least as expressive and should never do worse. The
+value of $r$ alone is also misleading, because one rank unit costs $2.5\times$ more on an FFN
+matrix than on an attention matrix. Fixing the total number of trainable parameters leaves
+\emph{where} the capacity goes as the only difference, which is the question being asked.
 
-\[
-\text{Peak VRAM} \;\approx\; \underbrace{438\text{MB}}_{\text{all weights, fixed}} \;+\; \underbrace{12\,\text{B} \times N_{\text{trainable}}}_{\text{grad + Adam}} \;+\; \underbrace{5\text{GB}}_{\text{activations, fixed}}.
-\]
-
-\begin{resultbox}[Memory Result]
-For $N_{\text{trainable}} \le 50\text{M}$, the grad+Adam term is at most
-$12\text{B}\times50\text{M} \approx 600$MB, so peak VRAM stays around
-$0.44 + 0.6 + 5 \approx 6.0$GB --- comfortably within an 8GB budget for every configuration in
-Section~\ref{sec:configs}.
-\end{resultbox}
-
-\subsection{Parameter Accounting per Configuration}
-
-Per encoder layer, if all six modules receive rank-$\Rdim$ adapters (using the LoRA
-parameter count from Section~\ref{sec:lora-formula}):
-\[
-\underbrace{4\Rdim(768+768)}_{\text{Q,K,V,attn.out}} + \underbrace{\Rdim(768+3072)}_{\text{intermediate}} + \underbrace{\Rdim(3072+768)}_{\text{output}} = 13{,}824\,\Rdim.
-\]
-Across 12 layers: $165{,}888\,\Rdim$ trainable LoRA parameters, plus the classifier's
-$1{,}538$ parameters (always trainable regardless of method):
-\[
-N_{\text{LoRA}}(\Rdim) = 165{,}888\,\Rdim + 1{,}538.
-\]
-For $\Rdim=8$: $165{,}888\times8 + 1{,}538 = 1{,}328{,}642$, matching the reported
-\texttt{uniform\_r8} configuration. Restricting adapters to only the bottom or top
-6 layers halves the coefficient: $82{,}944\,\Rdim + 1{,}538$, giving $665{,}090$ at $\Rdim=8$.
-
-\textbf{Selective full fine-tuning (FFT).} Instead of adapters, a contiguous block of 6
-layers (bottom or top) is fully unfrozen, including its LayerNorm affine parameters, while
-the rest of the encoder and the embeddings stay frozen. Per layer this is the full
-linear-layer count plus two LayerNorms:
-\[
-7{,}084{,}800 + 2\times1{,}536 = 7{,}087{,}872 \ \text{params/layer}.
-\]
-Across 6 layers: $42{,}527{,}232$, plus the classifier: $42{,}528{,}770$, matching the
-reported \texttt{fft\_bottom}/\texttt{fft\_top} figures exactly.
-
-\textbf{Hybrid schemes.} Hybrid configurations combine LoRA on one half of the encoder with
-full fine-tuning on the other half. For \texttt{hybrid\_loraB\_fftT} (LoRA on the bottom 6
-layers, FFT on the top 6):
-\[
-\underbrace{663{,}552}_{\text{LoRA}(\Rdim{=}8),\text{ bottom}} + \underbrace{42{,}527{,}232}_{\text{FFT, top}} + \underbrace{1{,}538}_{\text{classifier}} = 43{,}192{,}322,
-\]
-
-
-\subsection{Rank Allocation: Uniform vs.\ SVD-Driven Variable Rank}
-
-The variable-rank scheme is designed to spend the \emph{same total parameter budget} as
-\texttt{uniform\_r8} ($1{,}328{,}642$ parameters), but distribute it non-uniformly across
-layers, directly operationalizing the Part 1 finding that effective rank varies by depth and
-matrix type:
-\begin{enumerate}
-\item Reuse the full fine-tuning reference (Section~\ref{sec:setup}) and, for every target
-linear layer $\ell$, compute the weight delta $\Delta W_\ell = W_\ell^{\text{FFT}} - W_\ell^{\text{init}}$
-(as in Part 1).
-\item Compute the SVD $\Delta W_\ell = U_\ell \Sigma_\ell V_\ell^\top$ and take the ``energy''
-captured by the top-$k$ singular values, $\sum_{i\le k}\sigma_i^2 \big/ \sum_i \sigma_i^2$.
-Let $k_\ell$ be the smallest $k$ for which this ratio reaches $90\%$ (i.e.\ $k_{90}$).
-\item Set the LoRA rank of layer $\ell$ proportional to $k_\ell$, then globally rescale all
-$r_\ell$ so that $\sum_\ell r_\ell(d_{in,\ell}+d_{out,\ell})$ equals the uniform-rank budget ---
-ensuring a fair, parameter-matched comparison rather than simply giving the variable scheme
-more capacity.
-\end{enumerate}
-
-\subsection{Experimental Configurations and Results}
-\label{sec:configs}
-
-\begin{table}[h]
+\begin{table}[!ht]
 \centering
-\caption{Trainable parameters and SST-2 dev accuracy per configuration.}
-\label{tab:configs}
-\begin{tabular}{lrrr}
+\caption{SST-2 dev accuracy and trainable parameters (share of the $109.5$M total).}
+\label{tab:p2}
+\begin{tabular}{lccr}
 \toprule
-Configuration & Val. Acc. & Trainable Params & \% of Full Model \\
+Configuration & Dev acc. & Trainable params & \% \\
 \midrule
-\texttt{uniform\_r8} & $0.9243$ & $1{,}328{,}642$ & $1.21\%$ \\
-\texttt{variable\_r} & $0.9186$ & $1{,}328{,}642$ & $1.21\%$ \\
-\texttt{lora\_bottom} & $0.9174$ & $665{,}090$ & $0.61\%$ \\
-\texttt{lora\_top} & $0.9243$ & $665{,}090$ & $0.61\%$ \\
-\texttt{fft\_bottom} & $0.9163$ & $42{,}528{,}770$ & $38.85\%$ \\
-\texttt{fft\_top} & $0.9209$ & $42{,}528{,}770$ & $38.85\%$ \\
-\texttt{hybrid\_loraB\_fftT} & $0.9266$ & $43{,}192{,}322$ & $39.45\%$ \\
-\texttt{hybrid\_fftB\_loraT}$^\dagger$ & $0.9140$ & $43{,}855{,}874$ & $40.06\%$ \\
+\texttt{uniform\_r8}          & 0.9243 & 1{,}328{,}642  & 1.21 \\
+\texttt{variable\_r}          & 0.9186 & 1{,}328{,}642  & 1.21 \\
+\texttt{lora\_bottom}         & 0.9174 & 665{,}090      & 0.61 \\
+\texttt{lora\_top}            & 0.9243 & 665{,}090      & 0.61 \\
+\texttt{fft\_bottom}          & 0.9163 & 42{,}528{,}770 & 38.85 \\
+\texttt{fft\_top}             & 0.9209 & 42{,}528{,}770 & 38.85 \\
+\texttt{hybrid\_loraB\_fftT}  & 0.9266 & 43{,}192{,}322 & 39.45 \\
+\texttt{hybrid\_fftB\_loraT}$^{*}$ & 0.9140 & 43{,}855{,}874 & 40.06 \\
 \bottomrule
 \end{tabular}
 
-\vspace{0.3em}
-\footnotesize $^\dagger$ Parameter count is $663{,}552$ higher than the symmetric
-\texttt{hybrid\_loraB\_fftT} configuration would predict; see the caution box above. Treat
-with care pending an audit of the trainable-parameter accounting for this run.
+\vspace{2pt}
+\parbox{0.86\linewidth}{\footnotesize $^{*}$Not a clean run. This configuration was built on
+top of the already-trained \texttt{hybrid\_loraB\_fftT} model rather than a fresh one, so its
+bottom-layer LoRA adapters were still present and were unfrozen together with the bottom
+layers ($+663{,}552$ parameters). It also started from a fine-tuned state (96\% train accuracy
+after epoch 1). We therefore leave it out of the conclusions below.}
 \end{table}
 
-\begin{table}[h]
-\centering
-\caption{Key accuracy deltas (val. acc.).}
-\begin{tabular}{lr}
-\toprule
-Comparison & $\Delta$ \\
-\midrule
-\texttt{variable\_r} $-$ \texttt{uniform\_r8} & $-0.0057$ \\
-LoRA: top $-$ bottom & $+0.0069$ \\
-FFT: top $-$ bottom & $+0.0046$ \\
-Best hybrid $-$ best single-strategy config & $+0.0023$ \\
-\bottomrule
-\end{tabular}
-\end{table}
+\noindent With an 872-example dev set, one example is $\approx0.0011$ of accuracy, so every
+difference below corresponds to only 2--6 predictions.
 
-\subsection{Discussion}
+\subsection{Reflection 2}
 
-\begin{cautionbox}[Uniform Rank Beats SVD-Driven Variable Rank ($-0.0057$)]
-Three non-exclusive explanations are plausible:
-\begin{itemize}
-\item \emph{Noise.} SST-2's 67K training examples (and 872-example dev set) may
-simply not provide enough signal to benefit from a more finely-tuned rank allocation; any
-advantage of variable rank could be within noise. The dev set has only 872 examples, so a $0.005$--$0.007$ swing in
-accuracy corresponds to roughly 4--6 flipped predictions.
-\item \emph{Subspace mismatch.} $\Delta W$ is derived from \emph{unconstrained} full
-fine-tuning, whereas LoRA optimizes within a rank-constrained subspace from a different
-(random, low-rank) initialization. The directions LoRA's constrained gradient descent
-actually discovers need not align with the leading singular directions of an unconstrained
-$\Delta W$ computed by a completely different optimization trajectory.
-\item \emph{Norm $\ne$ importance.} A layer with large $\|\Delta W_\ell\|$ is not necessarily
-more \emph{functionally} important to the task; weight-space energy is only a proxy for
-task-relevant capacity, and the proxy can be misleading.
-\end{itemize}
-\end{cautionbox}
+\textbf{Q1 --- Variable vs.\ uniform rank.} The data-informed allocation did \emph{not} help:
+\texttt{variable\_r} scored $0.9186$ against $0.9243$ for \texttt{uniform\_r8} ($-0.0057$,
+about 5 dev examples) at an identical budget. Possible reasons:
+(i) the gap is within run-to-run noise;
+(ii) $k_{90}$ describes the \emph{unconstrained} FFT update, whereas LoRA follows a different,
+rank-constrained optimisation path from a different starting point, so the directions it
+needs need not be the leading singular directions of $\Delta W$;
+(iii) a large or high-rank $\Delta W_\ell$ shows how much a layer \emph{moved}, not how much
+it \emph{matters} for the task. Proportional allocation also reduced upper-layer
+O/FFN\_out to ranks as low as 1--2, and the placement results below suggest the upper layers are
+exactly where capacity matters.
 
-\textbf{LoRA and FFT both prefer the top layers over the bottom layers} ($+0.0069$ and
-$+0.0046$ respectively). This is consistent with the standard view that lower Transformer
-layers encode more generic, syntactic/lexical features, while upper layers are more
-task-specific and semantic --- so adapting the upper layers yields more task-relevant capacity
-per trainable parameter.
+\textbf{Q2 --- Does location matter?} Yes, and in the same direction for both methods: top
+beats bottom by $+0.0069$ for LoRA and $+0.0046$ for FFT. The notable result is that
+\texttt{lora\_top} equals \texttt{uniform\_r8} ($0.9243$) with half the parameters. This fits
+the usual view that lower layers hold general lexical and syntactic features while upper
+layers are more task-specific. It also shows that \emph{high effective rank in a layer does
+not mean that layer needs adaptation}. The bottom layers have the highest $k_{90}$ in
+Part~1, yet adapting them helps least.
 
-\textbf{Global comparison:} Though it is not a decent comparison because the trainable parameters differ a lot, still speaking \texttt{hybrid\_loraB\_fftT} (0.9266) is the winner. Its noteworthy to mention that its closest competitor: \texttt{uniform\_r8} (0.9243) has trainable params just 3\% of its.
-
+\textbf{Q3 --- Does a hybrid help?} \texttt{hybrid\_loraB\_fftT} is the best configuration
+overall ($0.9266$, matching full fine-tuning). Its fair comparison is \texttt{fft\_top},
+which has almost the same budget: adding cheap rank-8 LoRA to the frozen bottom half gains
+$+0.0057$ for $+0.66$M parameters. Against the best single-method runs the margin is only
+$+0.0023$, and \texttt{uniform\_r8}/\texttt{lora\_top} reach $0.9243$ with 3\% / 1.5\% of the
+hybrid's parameters. Our reading is that full-rank updates are most useful in the
+task-specific upper layers, and a light low-rank correction is enough for the lower layers.
+In terms of accuracy per parameter, however, LoRA on the top layers is the clear winner. The
+single compromise learning rate ($10^{-4}$) is a confound for both hybrids.
 
 %=====================================================================
 \section{Part 3: LoRA for the Embedding Layer}
-\label{sec:embedding}
+\label{sec:part3}
 
-Part 2 applied LoRA only to the six dense linear projections per encoder layer. Part 3 asks
-whether the same idea extends to the token embedding table, which is structurally different
-from a linear layer.
+\subsection{Derivation}
 
-\subsection{Why the Embedding Needs a Different Treatment}
+A linear layer \emph{contracts} its input: $h=Wx$, so the input dimension is multiplied away,
+and $A$ must sit on the input side. An embedding $E\in\mathbb{R}^{V\times d}$ instead
+\emph{indexes} its input: token $t$ returns the row $E[t]$, and the vocabulary axis is never
+multiplied. A correction with the same shape as $E$ is
+\[
+\Delta E = A_e B_e,\qquad A_e\in\mathbb{R}^{V\times r},\quad B_e\in\mathbb{R}^{r\times d},
+\qquad (V\times r)(r\times d) = V\times d .
+\]
+Since $(A_eB_e)[t] = A_e[t]\,B_e$, the forward pass is
+\[
+(E+\Delta E)[t] \;=\; E[t] + \tfrac{\alpha}{r}\,A_e[t]\,B_e ,
+\]
+which gathers only the $r$-dimensional rows of $A_e$ for the tokens in the batch and applies
+one $r\times d$ multiplication. The $V\times d$ correction is never materialised.
 
-Standard LoRA (Section~\ref{sec:lora-formula}) is defined for dense matrix multiplications in
-\texttt{nn.Linear} layers, where a low-rank correction $\Delta W = BA$ is added to $W$ during
-the forward pass. An embedding layer (\texttt{nn.Embedding}), however, is implemented as a
-\textbf{row lookup table} of shape $(V, d)$ rather than an explicit dense matrix
-multiplication: given token IDs, it indexes into the table to gather rows. Consequently, the
-standard formulation --- where a low-rank correction is two small dense matrices multiplying
-against an incoming input vector --- does not directly translate. The token ID acts as an
-\emph{index} to gather a row, not a vector to be contracted through the vocabulary dimension.
-
-\subsection{Deriving the Decomposition}
-
-\begin{defnbox}[Linear vs.\ Embedding LoRA]
-\textbf{Linear layer:} for an input vector $x$, $h=Wx$, and the low-rank update
-$\Delta W = BA$ has $A\in\mathbb{R}^{r\times d_{in}}$, $B\in\mathbb{R}^{d_{out}\times r}$ ---
-$A$ sits on the input side because $d_{in}$ is contracted. \textbf{Embedding layer:} for an
-embedding matrix $E\in\mathbb{R}^{V\times d}$, the vocabulary axis $V$ is never contracted
-against an input vector; it is indexed directly.
-\end{defnbox}
-
-To construct a low-rank correction $\Delta E \in \mathbb{R}^{V \times d}$ with the exact same
-shape as $E$, it is expressed as the product of two matrices:
-\begin{equation}
-    \Delta E = A_e B_e, \qquad A_e \in \mathbb{R}^{V \times r}, \quad B_e \in \mathbb{R}^{r \times d}.
-\end{equation}
-Because $(V \times r) \times (r \times d) = (V \times d)$, this preserves rank $r$. Unlike the
-linear case, $A_e$ is not multiplied against an incoming vector --- it functions as a narrower
-lookup table of dimension $(V \times r)$.
-
-\subsubsection{Forward Pass Formulation}
-For a given token index $t$, the modified embedding computation is:
-\begin{equation}
-    (E + \Delta E)[t] = E[t] + \frac{\alpha}{r} \cdot \left( A_e[t]\, B_e \right).
-\end{equation}
-During execution, only row $t$ of $A_e$ (a vector of size $r$) is gathered, multiplied by
-$B_e \in \mathbb{R}^{r \times d}$, and scaled by $\alpha/r$. In the experimental run
-($\alpha = 16, r = 8$), the scale is $16/8 = 2.0$. Crucially, the full $V \times d$ correction
-matrix is never explicitly materialized in memory, preserving the computational and storage
-efficiency characteristic of LoRA.
-
-\subsubsection{Role Assignment and Initialization}
 \begin{itemize}
-    \item \textbf{$A_e \in \mathbb{R}^{V \times r}$:} the token-indexed/gathered factor table.
-    \item \textbf{$B_e \in \mathbb{R}^{r \times d}$:} the factor that contracts into the
-    hidden embedding dimension $d$.
-    \item \textbf{Initialization:} $A_e$ is initialized using Kaiming random initialization,
-    while $B_e$ is initialized to zero, ensuring $\Delta E = 0$ at step 0 --- the standard
-    LoRA no-op initialization convention.
+\item \textbf{Roles.} $A_e$ is the \emph{gathered} (token-indexed) factor and $B_e$ is the
+factor that maps into the embedding dimension. As in linear LoRA, $A_e$ is Kaiming-initialised
+and $B_e=0$, so $\Delta E=0$ at step 0.
+\item \textbf{Why not a transpose.} Transposing the linear layout would put $V$ on a factor that
+must be \emph{contracted}, which requires a $V$-sized multiplication (effectively a one-hot
+input) or materialising $\Delta E$. The factors are placed by which axis is indexed and which
+is contracted, not by which is the input and which the output, so $V$ must stay on the
+gathered factor.
+\item \textbf{``Small'' matrices.} $B_e$ is small, but $A_e$ necessarily has $V$ rows
+($30{,}522\times8$). A separate correction for every vocabulary row cannot avoid a factor of
+vocabulary size.
 \end{itemize}
 
-\begin{takeawaybox}[Not Just a Transpose of the Linear Case]
-In linear LoRA, both $A$ and $B$ participate in matrix multiplications against dense vector
-inputs. In embedding LoRA, the vocabulary dimension $V$ is strictly \emph{indexed} rather than
-contracted, so the vocabulary-sized dimension must reside on whichever factor is gathered
-($A_e$); the roles of $A$ and $B$ cannot be swapped, since there is no dense input vector
-being contracted.
-\end{takeawaybox}
+\subsection{Implementation and verification}
 
-\subsection{Implementation and Hugging Face API Integration}
+\texttt{LoRAEmbedding} wraps a frozen \texttt{nn.Embedding} and returns
+\texttt{base(t) + scale * (A[t] @ B)}. A merge-equivalence test ($V=100$, $d=16$, $r=4$,
+non-zero $B_e$, a batch with repeated tokens) compared this output with a lookup into the
+explicitly merged table $E+\frac{\alpha}{r}A_eB_e$. The maximum absolute difference was
+$0.00$, and the test passes.
 
-\texttt{LoRAEmbedding} was implemented as a custom wrapper around PyTorch's
-\texttt{nn.Embedding}. The underlying base embedding weight is frozen via
-\texttt{requires\_grad\_(False)}, while $A_e$ and $B_e$ are managed as distinct
-\texttt{nn.Parameter} objects, so they are properly tracked in \texttt{named\_parameters()}
-and filtered via parameter names containing \texttt{.A} and \texttt{.B}.
+\subsection{Experiment and embedding effective rank}
 
-\subsubsection{Merge Equivalence Verification}
-To verify correct implementation, a merge-equivalence unit test compared two evaluation
-paths:
-\begin{enumerate}
-    \item \textbf{Gather-then-add:} computing $E[t] + \frac{\alpha}{r} (A_e[t] B_e)$
-    dynamically during the forward pass.
-    \item \textbf{Merge-then-lookup:} explicitly forming
-    $E_{\text{merged}} = E + \frac{\alpha}{r} (A_e B_e)$ and looking up
-    $E_{\text{merged}}[t]$.
-\end{enumerate}
-\begin{resultbox}[Verification Result]
-The two paths yielded bit-exact floating-point equivalence (maximum absolute difference of
-\texttt{0.00e+00}).
-\end{resultbox}
+Two SST-2 arms used the same seed and the same $r=8$ adapters on all six encoder projections.
+The only difference is an additional rank-8 adapter on the word embeddings.
 
-% \subsubsection{Hugging Face API Considerations}
-% Models were loaded via:
-% \begin{lstlisting}[language=Python]
-% AutoModelForSequenceClassification.from_pretrained(
-%     "bert-base-uncased", num_labels=2
-% )
-% \end{lstlisting}
-% This call routinely outputs a load report detailing \texttt{UNEXPECTED} and \texttt{MISSING}
-% keys. This occurs because the pretraining checkpoint lacks a sequence classification head,
-% requiring random initialization for the classifier layer, while residual pretraining head
-% parameters (such as MLM heads) are discarded --- fully expected, not an error.
-
-To measure the effective rank of full fine-tuning on the embedding table, the fine-tuned
-SST-2 checkpoint from the shared reference run (Section~\ref{sec:setup}) was reloaded via
-\texttt{from\_pretrained}, its embedding matrix extracted, and its difference relative to the
-initial pretrained BERT embedding computed.
-
-\subsection{Experiment: Does Adapting the Embedding Layer Help?}
-
-Two comparative experimental arms were trained on SST-2 using an identical random seed and
-standard attention/FFN LoRA hyperparameters (uniform rank $r=8$, as in \texttt{uniform\_r8}
-from Part 2). The sole experimental variable was whether the input embedding layer also
-incorporated a rank-8 LoRA adapter.
-
-\begin{table}[h]
+\begin{table}[!ht]
 \centering
-\caption{Performance and parameter count comparison for embedding LoRA on SST-2.}
-\label{tab:results}
+\caption{Effect of the embedding adapter (SST-2).}
+\label{tab:emb}
 \begin{tabular}{lcc}
 \toprule
-\textbf{Adapter Configuration} & \textbf{Validation Accuracy} & \textbf{Trainable (A/B) Parameters} \\
+Arm & Dev acc. & Adapter (A/B) params \\
 \midrule
-Attention-only & 0.9151 & 1,327,104 \\
-Attention + Embedding & 0.9094 & 1,577,424 (+250,320) \\
+Encoder LoRA only        & 0.9151 & 1{,}327{,}104 \\
+Encoder + embedding LoRA & 0.9094 & 1{,}577{,}424 \ ($+250{,}320$, $+18.9\%$) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{cautionbox}[Result --- Embedding Adapter Does Not Help]
-Including the embedding adapter resulted in a validation accuracy delta of
-\textbf{$-0.0057$}. Adding LoRA adapters to the embedding layer did not yield any accuracy
-improvement; performance remained flat or slightly degraded despite requiring
-\textbf{+18.86\%} additional trainable parameters (+250,320 parameters).
-\end{cautionbox}
+For the SST-2 full fine-tuning checkpoint from Part~1, the embedding update
+$\Delta E\in\mathbb{R}^{30522\times768}$ has $\lVert\Delta E\rVert_F=0.347$,
+$k_{90}=587$ and $k_{99}=744$ (of 768). For comparison, the SST-2 attention matrices average
+$k_{90}=157$--$194$ and never exceed 232.
 
-\subsection{Effective Rank Analysis of the Embedding Delta}
+\subsection{Reflection 3}
 
-To understand this result, the effective rank of the full fine-tuning update matrix
-$\Delta E = E_{\text{finetuned}} - E_{\text{pretrained}}$ was evaluated via SVD, using the
-same $k_{90}/k_{99}$ definition as Part 1 (Section~\ref{sec:part1}):
+\textbf{Help, hurt or nothing?} Nothing useful. Accuracy fell by $0.0057$ (about 5 examples)
+while adapter parameters grew by 19\%. This change is also smaller than the gap between this
+encoder-only arm and \texttt{uniform\_r8} in Part~2 ($0.9151$ vs.\ $0.9243$), which use the
+same configuration but are separate runs. We therefore read the result as ``no benefit''
+rather than as clear harm.
 
-\begin{lstlisting}[caption={SVD diagnostic metrics for the embedding delta matrix $\Delta E$.}]
-delta shape: (30522, 768)
-active rows: 30522/30522 (100%)
-||dE||_F = 0.3469
-k90 = 587   k99 = 744    (out of max possible rank 768)
-\end{lstlisting}
+\textbf{Higher or lower rank than attention?} Much higher. $k_{90}/768$ is $76\%$ for the
+embedding, against about $30\%$ at most for any attention matrix. The embedding update is spread
+over almost all directions, so a rank-8 subspace captures only a tiny share of it. This
+explains why the adapter adds parameters without adding useful capacity. This is the opposite
+of the upper encoder layers, where rank collapses and small-$r$ LoRA is almost free
+(\texttt{lora\_top}).
 
-\subsection{Discussion and Theoretical Takeaways}
+\textbf{Caveat.} All $30{,}522$ rows of $\Delta E$ are non-zero, although SST-2 uses only part
+of the vocabulary. Rows of unseen tokens can move only through AdamW's decoupled weight decay,
+which adds a component proportional to $E$ itself. That component is high-rank and inflates
+$k_{99}$ in particular, so the embedding ranks above are best read as an \emph{upper bound} on
+the rank driven by the task itself.
 
-\begin{takeawaybox}[Why Embedding Adaptation Underperforms]
+%=====================================================================
+\section{Summary}
+
 \begin{enumerate}
-    \item \textbf{High effective rank.} Capturing 90\% and 99\% of the embedding update
-    energy requires $587$ and $744$ dimensions out of a maximum possible rank of $768$. By
-    contrast, full fine-tuning updates for attention and FFN layers in Part 1 had
-    significantly lower effective ranks (frequently dropping to single or double digits in
-    deeper layers, and topping out well under 450 even at $k_{99}$ in early layers).
-    \item \textbf{Capacity bottleneck.} Because full fine-tuning distributes weight updates
-    across nearly all orthogonal directions in the embedding space, a constrained low-rank
-    subspace ($r=8$) lacks the capacity to capture the necessary adaptation dynamics.
-    \item \textbf{Conclusion.} The embedding layer's fine-tuning trajectory is inherently
-    full-rank. Constraining embedding updates to a rank-8 subspace fails to capture
-    meaningful fine-tuning signal while introducing unnecessary parameter overhead.
+\item The full fine-tuning update is low-rank but \emph{non-uniform}. Rank is highest in FFN
+and lower layers and collapses in upper V/O/FFN\_out. This shape is shared across tasks,
+while the magnitude depends on the task.
+\item Allocating rank in proportion to that profile did not beat uniform $r=8$ at the same
+budget. Placement mattered more: top-layer LoRA matched all-layer LoRA with half the
+parameters.
+\item LoRA on the bottom half with FFT on the top half gave the best accuracy (0.9266), but the
+gain over parameter-efficient LoRA is small.
+\item Embedding LoRA can be implemented exactly and efficiently by gathering rows of the
+$V\times r$ factor. However, the embedding update is close to full rank, and a rank-8 adapter
+gives no benefit.
 \end{enumerate}
-\end{takeawaybox}
 
-\noindent This is the mirror image of the Part 1/Part 2 finding for encoder weights: there,
-low effective rank (especially in upper layers) meant small-$r$ LoRA was essentially free
-accuracy (Section~\ref{sec:part2}, \texttt{lora\_top}); here, the embedding table's
-near-full-rank update means the same small-$r$ budget is actively counterproductive.
-
-\subsubsection*{Author Contributions and AI Disclosure}
-The authors take full accountability for all content, analysis, and conclusions presented in this work. Large language models (LLMs) were utilized solely to assist with proofreading, language editing, and improving the overall readability and formatting of the text. All technical ideas, formulations, and results are original to the authors.
+\subsection*{Use of Generative AI}
+LLMs were used only for proofreading, language editing and formatting this report. All
+experiments, code, analysis and conclusions are the authors' own, and the authors take full
+responsibility for the content.
 
 \end{document}
