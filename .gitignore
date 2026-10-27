@@ -11,6 +11,7 @@ wheels/
 
 Assignment1/.ipynb_checkpoints
 Assignment1/*.pt
+VideoProject/vineppo_outputs/
 
 # gitignore for latex files
 *.aux
