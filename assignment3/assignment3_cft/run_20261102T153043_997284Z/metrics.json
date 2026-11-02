@@ -1,0 +1,174 @@
+{
+  "results": {
+    "solving": [
+      {
+        "condition": "frozen_direct",
+        "examples": 100,
+        "numeric_accuracy": 0.33,
+        "format_compliance": 0.23,
+        "unparsed_rate": 0.05,
+        "token_limit_rate": 0.04
+      },
+      {
+        "condition": "frozen_cot",
+        "examples": 100,
+        "numeric_accuracy": 0.47,
+        "format_compliance": 0.0,
+        "unparsed_rate": 0.12,
+        "token_limit_rate": 0.05
+      },
+      {
+        "condition": "tuned_direct",
+        "examples": 100,
+        "numeric_accuracy": 0.1,
+        "format_compliance": 1.0,
+        "unparsed_rate": 0.0,
+        "token_limit_rate": 0.0
+      },
+      {
+        "condition": "tuned_cot",
+        "examples": 100,
+        "numeric_accuracy": 0.41,
+        "format_compliance": 0.96,
+        "unparsed_rate": 0.04,
+        "token_limit_rate": 0.04
+      },
+      {
+        "condition": "tuned_cft_cot",
+        "examples": 100,
+        "numeric_accuracy": 0.08,
+        "format_compliance": 0.01,
+        "unparsed_rate": 0.73,
+        "token_limit_rate": 0.03
+      }
+    ],
+    "critique": [
+      {
+        "condition": "frozen_critic",
+        "examples": 100,
+        "verdict_accuracy": 0.5,
+        "balanced_accuracy": 0.5,
+        "correct_recall": 1.0,
+        "incorrect_recall": 0.0,
+        "false_rejection_rate": 0.0,
+        "correct_invalid_rate": 0.0,
+        "first_error_accuracy": 0.0,
+        "joint_accuracy": 0.0,
+        "format_compliance": 0.0,
+        "token_limit_rate": 0.0,
+        "confusion": {
+          "CORRECT_CORRECT": 50,
+          "CORRECT_INCORRECT": 0,
+          "CORRECT_INVALID": 0,
+          "INCORRECT_CORRECT": 50,
+          "INCORRECT_INCORRECT": 0,
+          "INCORRECT_INVALID": 0
+        }
+      },
+      {
+        "condition": "tuned_critic",
+        "examples": 100,
+        "verdict_accuracy": 0.63,
+        "balanced_accuracy": 0.63,
+        "correct_recall": 0.68,
+        "incorrect_recall": 0.58,
+        "false_rejection_rate": 0.32,
+        "correct_invalid_rate": 0.0,
+        "first_error_accuracy": 0.04,
+        "joint_accuracy": 0.36,
+        "format_compliance": 1.0,
+        "token_limit_rate": 0.0,
+        "confusion": {
+          "CORRECT_CORRECT": 34,
+          "CORRECT_INCORRECT": 16,
+          "CORRECT_INVALID": 0,
+          "INCORRECT_CORRECT": 21,
+          "INCORRECT_INCORRECT": 29,
+          "INCORRECT_INVALID": 0
+        }
+      }
+    ]
+  },
+  "histories": {
+    "direct": [
+      {
+        "epoch": 1,
+        "response_token_loss": 0.9472936144639861,
+        "validation_metric": 0.06,
+        "validation_metric_name": "numeric_accuracy"
+      },
+      {
+        "epoch": 2,
+        "response_token_loss": 0.8495703124550154,
+        "validation_metric": 0.08,
+        "validation_metric_name": "numeric_accuracy"
+      },
+      {
+        "epoch": 3,
+        "response_token_loss": 0.8449027819903392,
+        "validation_metric": 0.12,
+        "validation_metric_name": "numeric_accuracy"
+      }
+    ],
+    "cot": [
+      {
+        "epoch": 1,
+        "response_token_loss": 0.720254278547321,
+        "validation_metric": 0.22,
+        "validation_metric_name": "numeric_accuracy"
+      },
+      {
+        "epoch": 2,
+        "response_token_loss": 0.6852689462621108,
+        "validation_metric": 0.36,
+        "validation_metric_name": "numeric_accuracy"
+      },
+      {
+        "epoch": 3,
+        "response_token_loss": 0.6792178725838849,
+        "validation_metric": 0.24,
+        "validation_metric_name": "numeric_accuracy"
+      }
+    ],
+    "critique": [
+      {
+        "epoch": 1,
+        "response_token_loss": 0.8942895320561826,
+        "validation_metric": 0.4,
+        "validation_metric_name": "balanced_accuracy"
+      },
+      {
+        "epoch": 2,
+        "response_token_loss": 0.6896862821544213,
+        "validation_metric": 0.52,
+        "validation_metric_name": "balanced_accuracy"
+      },
+      {
+        "epoch": 3,
+        "response_token_loss": 0.6617483406657071,
+        "validation_metric": 0.44,
+        "validation_metric_name": "balanced_accuracy"
+      }
+    ]
+  },
+  "pairs": {
+    "direct": {
+      "both_correct": 7,
+      "fixed": 3,
+      "broken": 26,
+      "both_wrong": 64
+    },
+    "cot": {
+      "both_correct": 31,
+      "fixed": 10,
+      "broken": 16,
+      "both_wrong": 43
+    },
+    "cft_transfer": {
+      "both_correct": 7,
+      "fixed": 1,
+      "broken": 40,
+      "both_wrong": 52
+    }
+  }
+}

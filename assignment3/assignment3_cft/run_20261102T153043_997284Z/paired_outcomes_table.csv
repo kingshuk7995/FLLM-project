@@ -1,0 +1,4 @@
+comparison,before,after,both_correct,fixed,broken,both_wrong
+direct,frozen_direct,tuned_direct,7,3,26,64
+cot,frozen_cot,tuned_cot,31,10,16,43
+cft_transfer,frozen_cot,tuned_cft_cot,7,1,40,52

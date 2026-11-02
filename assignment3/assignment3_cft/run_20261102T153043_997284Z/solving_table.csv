@@ -1,0 +1,6 @@
+condition,examples,numeric_accuracy,format_compliance,unparsed_rate,token_limit_rate
+frozen_direct,100,0.33,0.23,0.05,0.04
+frozen_cot,100,0.47,0.0,0.12,0.05
+tuned_direct,100,0.1,1.0,0.0,0.0
+tuned_cot,100,0.41,0.96,0.04,0.04
+tuned_cft_cot,100,0.08,0.01,0.73,0.03

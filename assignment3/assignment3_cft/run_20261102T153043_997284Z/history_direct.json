@@ -1,0 +1,20 @@
+[
+  {
+    "epoch": 1,
+    "response_token_loss": 0.9472936144639861,
+    "validation_metric": 0.06,
+    "validation_metric_name": "numeric_accuracy"
+  },
+  {
+    "epoch": 2,
+    "response_token_loss": 0.8495703124550154,
+    "validation_metric": 0.08,
+    "validation_metric_name": "numeric_accuracy"
+  },
+  {
+    "epoch": 3,
+    "response_token_loss": 0.8449027819903392,
+    "validation_metric": 0.12,
+    "validation_metric_name": "numeric_accuracy"
+  }
+]
