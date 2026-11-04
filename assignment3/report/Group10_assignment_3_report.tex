@@ -1,0 +1,217 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{4pt}
+
+\title{Assignment 3: Soft-Prompt Tuning, Chain of Thought\\and Critique Fine-Tuning}
+\author{%
+\textbf{Group 10}\\[6pt]
+\begin{tabular}{c@{\hspace{1.5em}}c@{\hspace{1.5em}}c@{\hspace{1.5em}}c}
+Shubhajeet Das & Kingshuk Patra & P. Sai Dharanidhar Ram & Hansini Arangi \\
+\small 24AI10013 & \small 24AI10031 & \small 24AI10004 & \small 24AI10018
+\end{tabular}\\[6pt]
+\small Foundation of Large Language Models (AI60213)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Setup}
+
+We tuned three independent 20-token input soft prompts (\texttt{direct}, \texttt{cot},
+\texttt{critique}) on a frozen Qwen2.5-0.5B-Instruct model at the pinned revision. We used the
+supplied split unchanged: 500 training, 50 validation and 100 test questions, each balanced
+between correct and incorrect candidates. All arms used the recommended defaults: 3 epochs,
+AdamW with learning rate $3\times10^{-3}$, micro-batch 2, accumulation 8, no weight decay,
+clipping at norm 1, and seed 42. We trained with FP16 autocast and a GradScaler, keeping the
+prompt in FP32. Decoding was greedy in every condition.
+
+\section{Implementation}
+
+\paragraph{Causal masking.} A record is \emph{prefix}\,+\,\emph{target}\,+\,EOS. The prefix and
+the target are encoded separately, without extra special tokens. Labels are $-100$ over the
+prefix and copy the input IDs over the target and EOS. In the critique task, the question and
+the whole candidate are therefore context only. The Hugging Face loss performs the causal
+shift. Collation marks validity by position, so a real EOS remains supervised even when
+$\text{pad}=\text{EOS}$; the checks run collation with both pad IDs. \texttt{prepend} inserts
+the virtual embeddings just before each row's first valid token, which works for both padding
+directions. They get attention value 1 and label $-100$: they are attended to but never
+predicted. For a single sequence, left and right padding give identical logits. Batched, the
+largest difference on valid positions is $0.13$, which is FP16 noise.
+
+\paragraph{Gradient flow and parameter count.} Every base parameter is frozen. The prompt
+$P\in\mathbb{R}^{m\times d}$ is an independent FP32 copy of the embedding rows of
+\textit{Solve the arithmetic problem accurately.}, whose 7 tokens are repeated and cut to 20.
+With $m=20$ and hidden size $d=896$, the model has $m d=17{,}920$ trainable parameters
+($0.0036\%$ of 494M); the code asserts this count. Gradients flow from the loss through the
+logits and the frozen blocks (whose activations are differentiable but whose weights receive
+no gradient) into \texttt{inputs\_embeds}, and from there through the indexed FP16 cast to $P$.
+In the check, one AdamW step changed $P$ by up to $0.0030$. No base parameter received a
+gradient, and float64 fingerprints of all base tensors, embedding table included, were
+unchanged. The same fingerprint check is repeated after every training arm.
+
+\paragraph{Token-weighted accumulation.} The library loss is a per-micro-batch token mean, so
+averaging 8 such means would weight a 5-token target like a 300-token one. We materialize each
+epoch's batches, so the supervised-token count $N_W$ of each window $W$ is known in advance,
+and scale each micro-batch loss $\bar\ell_b$ by $n_b/N_W$. The window gradient is then that of
+$\frac{1}{N_W}\sum_{t\in W}\ell_t$, a mean over all supervised tokens, including EOS. The final
+window (2 of 8 micro-batches) uses its own $N_W$. Epoch loss is
+$\sum_b\bar\ell_b n_b/\sum_b n_b$. Within an objective, long targets therefore carry
+proportionally more gradient. Across objectives, the same 32 updates per epoch rest on very
+different signal: about 83 supervised tokens per update for \texttt{direct}, 1{,}485 for
+\texttt{cot} and 696 for \texttt{critique}. The three loaders are seeded identically, and we
+verified that the per-epoch permutations match.
+
+\paragraph{Settings.} A learning rate near $10^{-3}$ is standard for prompt tuning, because only
+17.9k values move, and clipping guards against FP16 spikes. The scaler skipped 2 of 288 updates.
+The longest record has 750 of the 768 allowed tokens; the code raises an error rather than
+truncating. We used validation only for monitoring, and we evaluated the final-epoch prompts.
+
+\section{Solving}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccccc}
+\toprule
+Condition & Accuracy & 95\% CI & Format & Unparsed & Token limit \\
+\midrule
+frozen\_direct  & 0.33 & [0.25, 0.43] & 0.23 & 0.05 & 0.04 \\
+frozen\_cot     & 0.47 & [0.38, 0.57] & 0.00 & 0.12 & 0.05 \\
+tuned\_direct   & 0.10 & [0.06, 0.17] & 1.00 & 0.00 & 0.00 \\
+tuned\_cot      & 0.41 & [0.32, 0.51] & 0.96 & 0.04 & 0.04 \\
+tuned\_cft\_cot & 0.08 & [0.04, 0.15] & 0.01 & 0.73 & 0.03 \\
+\bottomrule
+\end{tabular}
+\caption{Test solving ($n=100$). Accuracy uses the extracted answer; Format is the strict
+final \texttt{\#\#\#\#} marker. Wilson 95\% intervals.}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccccc}
+\toprule
+Comparison (before $\to$ after) & Both right & Fixed & Broken & Both wrong & McNemar $p$ \\
+\midrule
+frozen\_direct $\to$ tuned\_direct & 7  & 3  & 26 & 64 & $1.5\times10^{-5}$ \\
+frozen\_cot $\to$ tuned\_cot       & 31 & 10 & 16 & 43 & 0.33 \\
+frozen\_cot $\to$ tuned\_cft\_cot  & 7  & 1  & 40 & 52 & $3.8\times10^{-11}$ \\
+\bottomrule
+\end{tabular}
+\caption{Paired outcomes. $(\text{fixed}-\text{broken})/100$ equals the accuracy change, which
+the code asserts. Exact two-sided McNemar test.}
+\end{table}
+
+The frozen model largely ignores the output format. Under the direct instruction, 77\% of its
+answers lack the marker, usually because it writes a full solution (230 tokens on average).
+Under CoT, it ends with \verb|\boxed{}|, so its accuracy depends on the extractor's fallbacks.
+Tuning fixes the format (1.00 and 0.96) but also changes behaviour. The direct prompt really
+suppresses reasoning: answers shrink to 5.7 tokens and accuracy drops from 0.33 to 0.10, with
+26 questions broken against 3 fixed. Most of frozen\_direct's correct answers came from the
+reasoning the instruction forbids. The CoT prompt produces short GSM8K-style solutions (104
+tokens against 314). Its 6-point drop is not significant (10 fixed, 16 broken, $p=0.33$). It
+changed format and length at no detectable cost in accuracy.
+
+The three training losses (Figure~\ref{fig:curves}) are not directly comparable. They average
+over different token distributions. Direct targets are a marker, a few digits and EOS. CoT
+targets are mostly low-entropy restatement of the question. Half of the critique targets share
+a single explanation sentence. A lower CoT loss (0.68 against 0.84) says nothing about which
+prompt solves better. Within each arm, the loss falls every epoch, but validation accuracy
+does not track it: CoT goes 0.22, 0.36, 0.24, and with 50 questions one question is worth
+2 points.
+
+Critique training does not transfer to question-only solving. tuned\_cft\_cot scores 0.08
+(40 broken, 1 fixed). The failure is largely behavioural. 73\% of its responses are
+unparseable, and 58\% use corrector phrasing such as ``the correct answer is'' instead of the
+requested marker. In some inspected cases, such as the wedding-cookie question, the reasoning
+reaches the right number but the extractor finds no final answer. In others, the reasoning
+itself breaks.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/training_loss.png}\\[2pt]
+\includegraphics[width=0.48\linewidth]{figures/solving_validation.png}\hfill
+\includegraphics[width=0.48\linewidth]{figures/critique_validation.png}
+\caption{Top: response-token training loss per arm (not comparable across panels). Bottom:
+validation accuracy (direct, CoT) and critique balanced accuracy per epoch ($n=50$).}
+\label{fig:curves}
+\end{figure}
+
+\section{Critique}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+Metric & frozen\_critic & tuned\_critic \\
+\midrule
+Verdict / balanced accuracy & 0.50 / 0.50 & 0.63 / 0.63 \\
+Correct / incorrect recall & 1.00 / 0.00 & 0.68 / 0.58 \\
+False rejection rate & 0.00 & 0.32 \\
+First-error accuracy (of 50 incorrect) & 0.00 & 0.04 \\
+Joint accuracy & 0.00 & 0.36 \\
+Format compliance & 0.00 & 1.00 \\
+Confusion C$\to$C, C$\to$I, I$\to$C, I$\to$I (no invalid) & 50, 0, 50, 0 & 34, 16, 21, 29 \\
+\bottomrule
+\end{tabular}
+\caption{Test critique results ($n=100$, 50 per class).}
+\end{table}
+
+The frozen critic accepts every candidate, so its balanced accuracy is exactly chance. It never
+writes a valid \texttt{FIRST\_ERROR} field, producing ``No error was found'' or ``None''
+instead of \texttt{NONE}. Tuning teaches the output contract fully (100\% compliance) and
+breaks the always-CORRECT habit. Incorrect recall rises to 0.58, at the price of 32\% false
+rejections. Over paired verdicts, 29 improve and 16 worsen ($p=0.07$), so the gain is
+suggestive rather than established. Joint accuracy (0.36) comes almost entirely from the 34
+accepted correct candidates. The error was located in only 2 of 50 incorrect candidates. The
+critic names step~1 in 34 of its 50 INCORRECT verdicts, while step~1 is the reference location
+in only 5 of them. Localization was not learned. The loss accounting suggests why: the verdict
+and step number are two or three of roughly 44 supervised tokens, and much of the gradient goes
+into reproducing explanation text, including 250 copies of one sentence.
+
+\paragraph{Inspected responses.} The notebook shows five test questions, chosen in test order:
+two correct candidates, the split's only correct-answer-but-wrong-reasoning candidate, and two
+incorrect ones. The tuned critic accepted one correct candidate using the template sentence and
+rejected the other (marbles) with an invented premise. On the jacket-and-shoes case it said
+INCORRECT where the frozen critic was misled by the right final number. But it blamed step~1, a
+true statement, with incoherent arithmetic: the right verdict for the wrong reason. It accepted
+the candidate that fed one dog of each breed. On the perimeter case ($9+40$ written as $59$), it
+again blamed step~1 with a self-contradictory explanation. None of the three explanations
+identified the actual error. On the same questions, tuned\_cot solved three of five with
+readable steps, tuned\_direct one, and tuned\_cft\_cot none in the required format.
+
+\paragraph{Limits of automatic scoring.} The scorer checks only the verdict and an exact step
+index. It cannot tell a lucky verdict from a real detection, as the jacket case shows, and it
+gives no credit to a location one step off when the reference involves a judgement call.
+Explanations are not graded, so a fluent but false explanation scores the same as a precise one.
+Strict parsing also scores the frozen critic at zero even where its answers clearly mean NONE.
+
+\section{Limitations and further evidence}
+
+\begin{enumerate}
+\item \textbf{Statistical power.} With 100 test and 50 validation questions, differences below
+about 10 points are not resolved, and the CoT and critic comparisons are not significant at
+5\%. A larger evaluation pool and several training seeds would separate effects from noise.
+\item \textbf{A single, unselected run.} We trained one configuration without early stopping,
+and validation peaked at epoch 2 for CoT and critique. Learning-rate and epoch sweeps on a
+larger validation set, with run-to-run variance reported, would show whether these numbers are
+typical.
+\item \textbf{Capacity and objective imbalance.} Twenty virtual tokens on a 0.5B model, with
+verdict and location as a tiny share of supervised tokens, may cap what can be learned.
+Comparisons with LoRA or larger models, and a loss that up-weights the verdict and step tokens,
+would separate capacity from objective design.
+\item \textbf{Scoring validity.} We judged explanation quality and extractor reliability only on
+a few inspected cases. Rubric-based human grading of a random sample would quantify what the
+automatic metrics miss.
+\end{enumerate}
+
+\end{document}
