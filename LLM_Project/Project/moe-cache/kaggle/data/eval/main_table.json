@@ -1,0 +1,47 @@
+[
+ {
+  "name": "original",
+  "pass_at_1": 0.75,
+  "ci_lo": 0.0,
+  "ci_hi": 0.0,
+  "equivalent": true,
+  "transfers_per_problem": 293063.625,
+  "transfers_per_solved": 280336.5,
+  "miss_rate": 0.3243504714788499,
+  "think_len": 2954.625,
+  "truncation": 0.25,
+  "belady": 165989.875,
+  "gap": 127073.75,
+  "vs_belady": 1.765551212084472
+ },
+ {
+  "name": "ours_lam010_mu010",
+  "pass_at_1": 0.75,
+  "ci_lo": 0.0,
+  "ci_hi": 0.0,
+  "equivalent": true,
+  "transfers_per_problem": 65768.875,
+  "transfers_per_solved": 62984.5,
+  "miss_rate": 0.06858211328703415,
+  "think_len": 3099.0,
+  "truncation": 0.25,
+  "belady": 44839.25,
+  "gap": 20929.625,
+  "vs_belady": 0.39622220933656344
+ },
+ {
+  "name": "smoe_a020",
+  "pass_at_1": 0.75,
+  "ci_lo": 0.0,
+  "ci_hi": 0.0,
+  "equivalent": true,
+  "transfers_per_problem": 192817.75,
+  "transfers_per_solved": 188087.33333333334,
+  "miss_rate": 0.20279101196861657,
+  "think_len": 3099.0,
+  "truncation": 0.25,
+  "belady": 138308.375,
+  "gap": 54509.375,
+  "vs_belady": 1.161623562882977
+ }
+]

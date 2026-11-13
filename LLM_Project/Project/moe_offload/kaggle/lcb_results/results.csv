@@ -1,0 +1,151 @@
+question_id,title,difficulty,platform,verdict,private_passed,private_total,generated_tokens,budget_hit,answer_truncated,traced_tokens,fifo_misses,fifo_misses_per_token,fifo_miss_rate,prefill_misses,thinking_misses_per_token,answer_misses_per_token
+abc305_a,Water Station,easy,atcoder,AC,7,7,3639,True,False,3665,352171,96.09,0.40038,3568,96.84,91.984
+abc356_b,Nutrients,easy,atcoder,AC,20,20,3626,True,False,3652,343037,93.931,0.39138,3608,95.18,86.933
+abc369_e,Sightseeing Tour,hard,atcoder,TLE,0,25,4466,True,False,4492,368071,81.939,0.34141,3663,84.943,75.257
+abc377_c,Avoid Knight Attack,medium,atcoder,AC,32,32,3713,True,False,3739,325707,87.111,0.36296,3631,87.739,84.07
+abc325_a,Takahashi san,easy,atcoder,AC,9,9,1701,False,False,1700,153499,90.294,0.37622,3452,91.131,84.996
+abc364_b,Grid Walk,easy,atcoder,AC,18,18,3595,True,False,3621,331126,91.446,0.38103,3619,92.309,86.324
+abc327_b,A^A,easy,atcoder,AC,12,12,3592,True,False,3618,308389,85.237,0.35516,3351,85.49,83.726
+1899_A,A. Game with Integers,easy,codeforces,AC,12,12,3760,True,False,3786,359939,95.071,0.39613,3389,95.762,91.956
+2831,number-of-beautiful-pairs,easy,leetcode,AC,12,12,3416,True,False,3442,320812,93.205,0.38835,3592,93.599,89.65
+3768,check-if-digits-are-equal-in-string-after-operations-i,easy,leetcode,AC,31,31,3438,True,False,3464,317807,91.746,0.38227,3551,92.136,88.433
+abc330_c,Minimize Abs 2,medium,atcoder,AC,12,12,3978,True,False,4004,356597,89.06,0.37108,3419,89.283,88.298
+abc394_e,Palindromic Shortest Path,hard,atcoder,AC,40,40,3881,True,False,3907,325507,83.314,0.34714,3608,85.473,75.031
+abc359_b,Couples,easy,atcoder,AC,10,10,3742,True,False,3768,335206,88.961,0.37067,3484,88.963,88.952
+abc330_d,Counting Ls,medium,atcoder,AC,12,12,3814,True,False,3839,354764,92.411,0.38504,3578,93.202,89.103
+abc363_c,Avoid K Palindrome 2,medium,atcoder,TLE,27,28,3770,True,False,3796,307861,81.101,0.33792,3469,81.554,79.088
+3219,make-lexicographically-smallest-array-by-swapping-elements,medium,leetcode,AC,12,12,3686,True,False,3712,324914,87.531,0.36471,3595,89.178,79.201
+abc301_e,Pac,hard,atcoder,AC,12,12,4250,True,False,4276,340891,79.722,0.33217,3625,80.997,76.364
+3438,peaks-in-array,hard,leetcode,no code,0,35,4608,True,True,4635,398934,86.07,0.35862,3568,89.365,79.422
+abc385_b,Santa Claus 1,easy,atcoder,AC,40,40,3849,True,False,3875,351041,90.591,0.37746,3634,91.483,87.028
+abc381_e,11/22 Subsequence,hard,atcoder,AC,40,40,4223,True,False,4249,365635,86.052,0.35855,3601,86.35,85.249
+abc362_c,Sum = 0,medium,atcoder,AC,28,28,3591,True,False,3617,329282,91.037,0.37932,3533,92.109,84.627
+abc397_a,Thermometer,easy,atcoder,AC,40,40,3493,True,False,3519,328473,93.343,0.38893,3578,93.347,93.312
+1873_D,D. 1D Eraser,easy,codeforces,AC,12,12,3677,True,False,3703,345128,93.202,0.38834,3578,94.521,86.434
+1899_D,D. Yarik and Musical Notes,hard,codeforces,AC,12,12,3944,True,False,3970,360971,90.925,0.37885,3637,92.447,85.51
+2977,check-if-a-string-is-an-acronym-of-words,easy,leetcode,AC,11,11,2351,False,False,2350,217231,92.439,0.38516,3471,93.079,85.28
+abc334_d,Reindeer and Sleigh,medium,atcoder,AC,12,12,3747,True,False,3773,346037,91.714,0.38214,3581,93.759,82.31
+3411,find-products-of-elements-of-big-array,hard,leetcode,no code,0,16,4608,True,True,4635,398156,85.902,0.35793,3517,91.821,73.96
+abc302_d,Impartial Gift,medium,atcoder,AC,12,12,3871,True,False,3897,360988,92.632,0.38597,3574,93.152,90.615
+abc359_a,Count Takahashi,easy,atcoder,AC,11,11,880,False,False,879,80282,91.333,0.38056,3515,94.15,82.472
+abc340_d,Super Takahashi Bros.,hard,atcoder,AC,12,12,3982,True,False,4008,366624,91.473,0.38114,3611,93.286,85.293
+abc374_f,Shipping,hard,atcoder,AC,40,40,4185,True,False,4211,347971,82.634,0.34431,3625,84.211,78.239
+abc395_a,Strictly Increasing?,easy,atcoder,AC,40,40,2806,False,False,2804,257195,91.724,0.38218,3519,92.636,86.548
+3511,find-the-winning-player-in-coin-game,easy,leetcode,AC,35,35,3562,True,False,3588,335802,93.59,0.38996,3493,93.669,93.092
+3426,minimum-number-of-chairs-in-a-waiting-room,easy,leetcode,AC,35,35,2275,False,False,2274,223908,98.464,0.41027,3580,98.975,94.455
+abc390_d,Stone XOR,medium,atcoder,AC,40,40,3600,True,False,3626,316077,87.17,0.36321,3624,88.308,80.478
+abc381_b,1122 String,easy,atcoder,AC,40,40,3721,True,False,3747,355819,94.961,0.39567,3471,95.382,92.946
+abc326_c,Peak,medium,atcoder,AC,12,12,3710,True,False,3736,334192,89.452,0.37272,3569,89.865,87.441
+3184,maximum-balanced-subsequence-sum,hard,leetcode,AC,12,12,4608,True,True,4635,400870,86.488,0.36036,3577,90.368,78.66
+3387,minimum-operations-to-make-median-of-array-equal-to-k,medium,leetcode,no code,0,25,4608,True,True,4635,423753,91.425,0.38094,3489,92.459,89.337
+arc193_a,Complement Interval Graph,hard,atcoder,no code,0,40,4608,True,True,4635,387509,83.605,0.34835,3626,85.571,79.639
+3507,find-the-count-of-numbers-which-are-not-special,medium,leetcode,AC,35,35,3757,True,False,3783,352516,93.184,0.38827,3394,94.796,85.883
+abc306_d,Poisonous Full,medium,atcoder,AC,12,12,4133,True,False,4159,389129,93.563,0.38985,3697,95.235,88.676
+3045,minimum-right-shifts-to-sort-the-array,easy,leetcode,AC,12,12,4175,True,False,4201,391445,93.179,0.38825,3469,95.31,87.186
+3717,minimum-operations-to-make-elements-within-k-subarrays-equal,hard,leetcode,no code,0,40,4608,True,True,4634,366254,79.036,0.32932,3559,82.138,72.781
+3190,minimum-operations-to-maximize-last-elements-in-arrays,medium,leetcode,AC,12,12,3716,True,False,3742,358824,95.891,0.39955,3601,96.808,91.471
+abc392_g,Fine Triplets,hard,atcoder,no code,0,40,4608,True,True,4635,386353,83.356,0.34731,3518,84.331,81.387
+3495,k-th-nearest-obstacle-queries,medium,leetcode,AC,40,40,3578,True,False,3604,334635,92.851,0.38688,3562,94.097,85.202
+3543,count-substrings-that-satisfy-k-constraint-i,easy,leetcode,AC,40,40,3704,True,False,3730,330779,88.681,0.3695,3460,89.096,86.642
+abc318_e,Sandwiches,hard,atcoder,AC,11,11,3961,True,False,3987,322223,80.818,0.33674,3478,81.77,77.499
+3450,find-the-child-who-has-the-ball-after-k-seconds,easy,leetcode,AC,35,35,3540,True,False,3566,347655,97.492,0.40621,3587,98.353,91.775
+2754,maximum-strength-of-a-group,medium,leetcode,AC,12,12,3473,True,False,3499,317706,90.799,0.37833,3510,91.083,88.6
+3616,make-array-elements-equal-to-zero,easy,leetcode,no code,0,31,4608,True,True,4634,429508,92.686,0.38619,3610,96.336,85.318
+3720,minimize-the-maximum-edge-weight-of-graph,medium,leetcode,AC,40,40,3849,True,False,3875,334155,86.234,0.35931,3578,88.259,78.143
+abc390_c,Paint to make a rectangle,medium,atcoder,no code,0,40,4608,True,True,4635,402793,86.902,0.36209,3611,87.063,86.579
+abc388_b,Heavy Snake,easy,atcoder,AC,40,40,3582,True,False,3608,339621,94.13,0.39221,3610,94.592,91.318
+abc310_a,Order Something Else,easy,atcoder,AC,12,12,2652,False,False,2651,244061,92.064,0.3836,3526,92.842,88.987
+abc399_f,Range Power Sum,hard,atcoder,AC,40,40,4327,True,False,4353,348012,79.948,0.33312,3482,81.285,76.642
+abc393_d,Swap to Gather,hard,atcoder,AC,40,40,3875,True,False,3901,339093,86.925,0.36219,3532,88.022,82.686
+3686,count-beautiful-splits-in-an-array,medium,leetcode,AC,40,40,3932,True,False,3958,354073,89.458,0.37274,3428,90.072,87.242
+abc335_a,202<s>3</s>,easy,atcoder,AC,12,12,2436,False,False,2435,219414,90.108,0.37545,3399,90.487,87.233
+2915,count-of-interesting-subarrays,medium,leetcode,AC,12,12,3778,True,False,3804,334620,87.965,0.36652,3590,88.892,83.892
+abc367_f,Rearrange Query,hard,atcoder,AC,25,25,4064,True,False,4090,346284,84.666,0.35278,3595,85.813,81.08
+abc328_c,Consecutive,medium,atcoder,AC,12,12,4275,True,False,4301,388169,90.251,0.37605,3606,91.92,85.948
+abc318_d,General Weighted Max Matching,medium,atcoder,AC,12,12,3910,True,False,3936,338582,86.022,0.35842,3577,86.445,84.456
+3093,sum-of-values-at-indices-with-k-set-bits,easy,leetcode,AC,12,12,2267,False,False,2266,203396,89.76,0.374,3518,90.394,84.736
+arc181_b,Annoying String Problem,hard,atcoder,no code,0,25,4608,True,True,4635,405532,87.493,0.36456,3578,89.426,83.595
+3634,find-mirror-score-of-a-string,medium,leetcode,AC,40,40,3571,True,False,3597,342169,95.126,0.39636,3562,96.386,87.287
+3791,fruits-into-baskets-iii,medium,leetcode,AC,40,40,4608,True,True,4635,378317,81.622,0.34009,3557,83.699,77.431
+abc327_c,Number Place,medium,atcoder,AC,12,12,3745,True,False,3771,332467,88.164,0.36735,3633,88.189,88.049
+3468,find-the-encrypted-string,easy,leetcode,AC,35,35,2753,False,False,2752,266751,96.93,0.40387,3464,97.69,86.912
+abc351_b,Spot the Difference,easy,atcoder,AC,8,8,2451,False,False,2450,225767,92.15,0.38396,3610,93.386,87.05
+2800,minimum-string-length-after-removing-substrings,easy,leetcode,AC,12,12,2187,False,False,2186,191888,87.78,0.36575,3453,88.557,83.748
+3627,find-minimum-time-to-reach-last-room-i,medium,leetcode,AC,40,40,3774,True,False,3799,356715,93.897,0.39124,3566,95.996,84.622
+3832,minimum-cost-to-reach-every-position,easy,leetcode,AC,31,31,3736,True,False,3762,355627,94.531,0.39388,3553,95.795,88.624
+abc361_a,Insert,easy,atcoder,AC,15,15,2340,False,False,2339,218286,93.324,0.38885,3443,95.414,85.274
+3316,find-the-sum-of-subsequence-powers,hard,leetcode,no code,0,25,4608,True,True,4635,375164,80.942,0.33726,3507,82.365,78.07
+2808,painting-the-walls,hard,leetcode,AC,12,12,3646,True,False,3672,332122,90.447,0.37686,3553,91.304,85.812
+3690,smallest-substring-with-identical-characters-i,hard,leetcode,no code,0,40,4608,True,True,4635,392035,84.581,0.35242,3421,84.39,84.967
+3579,maximum-possible-number-by-binary-concatenation,medium,leetcode,AC,40,40,3485,True,False,3511,297259,84.665,0.35277,3392,84.354,87.007
+3743,reschedule-meetings-for-maximum-free-time-i,medium,leetcode,AC,40,40,3761,True,False,3787,344030,90.845,0.37852,3541,91.923,85.988
+abc318_a,Full Moon,easy,atcoder,AC,12,12,2822,False,False,2821,252760,89.599,0.37333,3532,89.875,88.271
+3451,string-compression-iii,medium,leetcode,AC,25,25,3145,False,False,3144,280339,89.166,0.37153,3421,89.737,83.611
+abc400_c,2^a b^2,medium,atcoder,AC,40,40,4196,True,False,4222,368345,87.244,0.36352,3447,88.419,84.002
+abc303_e,A Gift From the Stars,hard,atcoder,no code,0,12,4608,True,True,4635,398690,86.017,0.35841,3617,89.917,78.15
+abc391_b,Seek Grid,easy,atcoder,AC,40,40,3680,True,False,3706,317400,85.645,0.35685,3583,85.083,88.516
+3347,distribute-elements-into-two-arrays-i,easy,leetcode,AC,12,12,3559,True,False,3584,358813,100.115,0.41715,3546,100.729,96.202
+abc322_d,Polyomino,medium,atcoder,AC,12,12,4117,True,False,4143,340171,82.107,0.34211,3690,82.909,79.729
+abc354_d,AtCoder Wallpaper,hard,atcoder,no code,0,25,4608,True,True,4635,404032,87.17,0.36321,3586,88.293,84.903
+3164,last-visited-integers,easy,leetcode,AC,12,12,3560,True,False,3586,328047,91.48,0.38117,3527,92.498,85.002
+abc373_a,September,easy,atcoder,AC,18,18,3389,True,False,3415,325784,95.398,0.39749,3478,95.652,92.905
+abc386_d,Diagonal Separation,hard,atcoder,no code,0,40,4608,True,True,4635,412060,88.902,0.37042,3603,90.181,86.32
+3721,count-mentions-per-user,medium,leetcode,AC,40,40,4037,True,False,4063,364439,89.697,0.37374,3573,91.715,83.21
+2888,minimum-index-of-a-valid-split,medium,leetcode,AC,12,12,3717,True,False,3743,342534,91.513,0.38131,3605,92.82,85.224
+2870,longest-alternating-subarray,easy,leetcode,AC,12,12,3520,True,False,3546,334555,94.347,0.39311,3506,95.117,89.011
+3737,paint-house-iv,medium,leetcode,AC,40,40,3864,True,False,3890,347857,89.423,0.3726,3627,91.818,80.04
+3705,find-the-largest-almost-missing-integer,easy,leetcode,AC,31,31,3611,True,False,3637,328099,90.211,0.37588,3594,90.952,85.946
+abc379_a,Cyclic,easy,atcoder,AC,40,40,3168,False,False,3167,288925,91.23,0.38012,3440,91.579,88.998
+3221,find-the-peaks,easy,leetcode,AC,12,12,1982,False,False,1981,188785,95.298,0.39707,3474,96.417,89.003
+abc395_f,Smooth Occlusion,hard,atcoder,no code,0,40,4608,True,True,4635,368662,79.539,0.33141,3702,80.73,77.135
+3246,check-if-bitwise-or-has-trailing-zeros,easy,leetcode,AC,12,12,3422,True,False,3448,323170,93.727,0.39053,3549,93.993,91.367
+abc394_b,cat,easy,atcoder,AC,40,40,1484,False,False,1483,131878,88.927,0.37053,3433,90.111,84.554
+3436,find-subarray-with-bitwise-or-closest-to-k,hard,leetcode,AC,26,26,3523,True,False,3549,297363,83.788,0.34912,3477,83.773,83.891
+3722,sum-of-k-subarrays-with-length-at-least-m,medium,leetcode,AC,40,40,4154,True,False,4180,355106,84.954,0.35397,3451,87.162,78.623
+3239,minimum-number-of-operations-to-make-x-and-y-equal,medium,leetcode,AC,12,12,3670,True,False,3696,328007,88.746,0.36978,3525,89.327,85.735
+abc353_e,Yet Another Sigma Problem,hard,atcoder,AC,25,25,3705,True,False,3731,310338,83.178,0.34658,3499,83.924,79.521
+abc352_c,Standing On The Shoulders,medium,atcoder,AC,20,20,3746,True,False,3772,341699,90.588,0.37745,3660,90.785,89.681
+abc384_a,aaaadaa,easy,atcoder,AC,40,40,1582,False,False,1581,148146,93.704,0.39043,3378,97.103,83.736
+abc304_b,Subscribers,easy,atcoder,AC,12,12,3967,True,False,3993,378508,94.793,0.39497,3529,95.683,91.707
+abc311_b,Vacation Together,easy,atcoder,AC,12,12,3681,True,False,3707,340332,91.808,0.38253,3533,92.397,88.808
+3519,find-the-number-of-winning-players,easy,leetcode,AC,35,35,3495,True,False,3521,327458,93.001,0.38751,3512,93.948,86.052
+arc188_d,Mirror and Order,hard,atcoder,no code,0,40,4608,True,True,4635,415345,89.611,0.37338,3594,90.914,86.98
+abc349_a,Zero Sum Game,easy,atcoder,AC,7,7,2054,False,False,2053,194212,94.599,0.39416,3597,95.531,90.866
+3046,minimum-operations-to-make-a-special-number,medium,leetcode,AC,12,12,3711,True,False,3737,341942,91.502,0.38126,3506,92.803,85.183
+3324,split-the-array,easy,leetcode,AC,12,12,2962,False,False,2961,266661,90.058,0.37524,3427,89.662,92.137
+3637,count-number-of-balanced-permutations,hard,leetcode,AC,40,40,3974,True,False,4000,332106,83.026,0.34594,3481,84.988,76.281
+3779,eat-pizzas,medium,leetcode,no code,0,40,4608,True,True,4635,424618,91.611,0.38171,3617,92.767,89.279
+3591,shift-distance-between-two-strings,medium,leetcode,AC,40,40,3633,True,False,3659,318542,87.057,0.36274,3617,88.035,81.648
+abc396_e,Min of Restricted Sum,hard,atcoder,no code,0,40,4608,True,True,4635,391597,84.487,0.35203,3610,87.5,78.409
+abc377_g,Edit to Match,hard,atcoder,AC,37,37,4424,True,False,4450,368079,82.714,0.34464,3519,85.12,77.195
+3701,minimum-cost-good-caption,hard,leetcode,no code,0,40,4608,True,True,4635,394019,85.009,0.35421,3530,88.212,78.549
+abc368_f,Dividing Game,hard,atcoder,AC,18,18,3655,True,False,3681,348393,94.646,0.39436,3501,96.54,84.564
+3783,permutations-iv,hard,leetcode,no code,0,40,4608,True,True,4635,392195,84.616,0.35257,3560,88.701,76.375
+arc196_a,Adjacent Delete,hard,atcoder,no code,0,40,4608,True,True,4635,414055,89.332,0.37222,3510,90.238,87.505
+abc370_c,Word Ladder,medium,atcoder,AC,18,18,3808,True,False,3834,351151,91.589,0.38162,3562,95.163,76.517
+abc349_c,Airport Code,medium,atcoder,AC,25,25,3586,True,False,3612,336534,93.171,0.38821,3484,94.35,86.049
+abc386_c,Operate 1,medium,atcoder,AC,40,40,3855,True,False,3881,353858,91.177,0.3799,3503,92.256,86.903
+abc376_c,Prepare Another Box,medium,atcoder,no code,0,27,4608,True,True,4634,401601,86.664,0.3611,3622,89.352,81.237
+2953,count-pairs-of-points-with-distance-k,medium,leetcode,AC,100,100,3842,True,False,3868,346884,89.68,0.37367,3495,90.072,88.104
+3344,minimize-manhattan-distances,hard,leetcode,RE,24,25,4239,True,False,4265,366306,85.887,0.35786,3575,88.768,78.229
+arc190_d,Matrix Pow Sum,hard,atcoder,no code,0,40,4608,True,True,4635,374235,80.741,0.33642,3584,82.755,76.678
+abc357_d,88888888,medium,atcoder,AC,20,20,3887,True,False,3913,317695,81.19,0.33829,3488,81.626,79.527
+3795,zero-array-transformation-iv,medium,leetcode,AC,40,40,3706,True,False,3732,327061,87.637,0.36515,3616,90.096,75.6
+abc315_f,Shortcuts,hard,atcoder,WA,1,12,4516,True,False,4542,389675,85.794,0.35747,3626,88.151,80.731
+abc335_c,Loong Tracking,medium,atcoder,AC,12,12,4450,True,False,4476,416252,92.996,0.38749,3566,95.652,87.02
+3242,count-elements-with-maximum-frequency,easy,leetcode,AC,12,12,2141,False,False,2140,196605,91.871,0.3828,3398,93.049,82.096
+2849,sum-of-imbalance-numbers-of-all-subarrays,hard,leetcode,no code,0,12,4608,True,True,4634,404009,87.184,0.36327,3588,87.361,86.825
+abc375_c,Spiral Rotation,medium,atcoder,no code,0,33,4608,True,True,4635,418040,90.192,0.3758,3594,92.827,84.876
+abc333_e,Takahashi Quest,hard,atcoder,no code,0,12,4608,True,True,4635,400879,86.49,0.36037,3669,88.444,82.546
+abc365_a,Leap Year,easy,atcoder,AC,10,10,3439,False,False,3438,339255,98.678,0.41116,3540,99.149,95.462
+abc307_a,Weekly Records,easy,atcoder,AC,8,8,2748,False,False,2747,238423,86.794,0.36164,3571,87.497,83.748
+abc340_b,Append,easy,atcoder,AC,12,12,3548,True,False,3573,320049,89.574,0.37323,3513,90.009,86.741
+abc399_e,Replace,hard,atcoder,no code,0,40,4608,True,True,4635,409106,88.265,0.36777,3483,90.667,83.418
+abc375_f,Road Blocked,hard,atcoder,TLE,0,27,4035,True,False,4061,345581,85.098,0.35457,3604,88.223,75.029
+3018,make-string-a-subsequence-using-cyclic-increments,medium,leetcode,AC,12,12,3667,True,False,3693,353445,95.707,0.39878,3509,96.895,89.508
+arc186_e,Missing Subsequence,hard,atcoder,no code,0,40,4608,True,True,4634,398964,86.095,0.35873,3513,87.112,84.043
+3033,apply-operations-to-make-two-strings-equal,medium,leetcode,no code,0,12,4608,True,True,4635,409839,88.423,0.36843,3545,89.572,86.104
+2867,ways-to-split-array-into-good-subarrays,medium,leetcode,AC,12,12,3724,True,False,3750,347695,92.719,0.38633,3418,93.599,88.527
+3676,smallest-number-with-all-set-bits,easy,leetcode,AC,31,31,3084,False,False,3083,288027,93.424,0.38927,3323,93.69,90.118
+abc304_c,Virus,medium,atcoder,AC,12,12,3665,True,False,3691,317073,85.904,0.35793,3656,86.672,81.883
+3428,find-the-xor-of-numbers-which-appear-twice,easy,leetcode,AC,25,25,3106,False,False,3105,286188,92.17,0.38404,3396,92.732,85.494

@@ -1,0 +1,574 @@
+% Project presentation, following Project_Presentation_Template.pptx (sections, colours, fonts, slide numbers).
+% Numbers are from WRITEUP.md; code excerpts are from moe-cache/moecache/train/.
+% Build: xelatex slides.tex (twice).
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage{fontspec}
+\usefonttheme{professionalfonts}
+\setsansfont{Arial}
+\newfontfamily\titlefont{Goudy Old Style}
+\newfontfamily\codefont{Consolas}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% template palette: title blue, navy titles, Office theme accents
+\definecolor{titleblue}{HTML}{1C3894}
+\definecolor{navy}{HTML}{002060}
+\definecolor{orig}{HTML}{4472C4}
+\definecolor{ours}{HTML}{ED7D31}
+\definecolor{muzero}{HTML}{70AD47}
+\definecolor{ink}{HTML}{1F1F1F}
+\definecolor{muted}{HTML}{5F6B7A}
+\definecolor{soft}{HTML}{EEF2F8}
+\definecolor{rule}{HTML}{C9D1DD}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{frametitle}{fg=navy}
+\setbeamerfont{frametitle}{size=\LARGE}
+\setbeamerfont{framesubtitle}{size=\small}
+\setbeamercolor{framesubtitle}{fg=muted}
+\makeatletter
+\setbeamertemplate{frametitle}{%
+  \vskip0.7em
+  {\titlefont\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par}
+  \ifx\insertframesubtitle\@empty\else
+    \vskip0.2em{\usebeamerfont{framesubtitle}\usebeamercolor[fg]{framesubtitle}\insertframesubtitle\par}
+  \fi
+  \vskip0.2em}
+\makeatother
+\setbeamertemplate{footline}{%
+  \hfill{\scriptsize\color{muted}\insertframenumber}\hspace*{1.4em}\vskip0.9em}
+\setbeamertemplate{itemize item}{\raisebox{0.18ex}{\textcolor{navy}{\tiny$\blacksquare$}}}
+\setbeamersize{text margin left=1.6em,text margin right=1.6em}
+\setlength{\leftmargini}{1.0em}
+
+\lstdefinestyle{py}{
+  language=Python, basicstyle=\codefont\fontsize{6.4}{7.55}\selectfont, keywordstyle=\color{navy}\bfseries,
+  breaklines=true, breakatwhitespace=true, breakindent=2.4em,
+  commentstyle=\color{muted}\itshape, stringstyle=\color{muzero!70!black}, showstringspaces=false,
+  numbers=left, numberstyle=\codefont\fontsize{5}{6}\selectfont\color{muted}, numbersep=5pt, xleftmargin=1.5em,
+  frame=single, rulecolor=\color{rule}, backgroundcolor=\color{soft}, framesep=3pt, columns=fullflexible,
+  keepspaces=true, emph={expected_miss,predictability,simulate,predict_trace}, emphstyle=\color{ours!80!black}\bfseries,
+  literate={*}{{\char42}}1 {-}{{\char45}}1}
+
+\newcommand{\src}[1]{{\scriptsize\color{muted}#1}}
+\newcommand{\stat}[3]{% big number, colour, label
+  \begin{minipage}[t]{\linewidth}\raggedright{\color{#2}\fontsize{20}{22}\selectfont\bfseries #1}\\[2pt]
+  {\footnotesize\color{muted}#3}\end{minipage}}
+\newcommand{\legendbox}[1]{\tikz\fill[#1] (0,0) rectangle (0.22,0.16);}
+\tikzset{
+  box/.style={draw=rule, fill=soft, rounded corners=3pt, align=center, font=\scriptsize, inner sep=3.5pt, minimum height=2em},
+  hot/.style={box, draw=ours, fill=ours!10},
+  cold/.style={box, draw=orig, fill=orig!8},
+  arr/.style={-{Stealth[length=2mm]}, draw=navy!70, line width=0.65pt},
+  lab/.style={font=\tiny, color=muted},
+}
+\pgfplotsset{
+  slide/.style={axis line style={rule}, tick style={draw=none}, ticklabel style={font=\scriptsize},
+    label style={font=\scriptsize}, grid style={rule!70}, nodes near coords style={font=\tiny},
+    legend style={draw=none, font=\scriptsize, fill=none}, legend cell align=left,
+    legend image code/.code={\fill[##1] (0cm,-0.07cm) rectangle (0.22cm,0.09cm);}},
+  dotlegend/.style={legend image code/.code={\fill[##1] (0.1cm,0cm) circle (2pt);}},
+}
+
+% references: [n] linked title (venue), then the URL; long URLs break after / - .
+\makeatletter\g@addto@macro\UrlBreaks{\do\/\do\-\do\.}\makeatother
+\renewcommand{\UrlFont}{\codefont\fontsize{5.6}{6.6}\selectfont}
+\newcounter{refno}
+\newcommand{\refitem}[3]{%
+  \stepcounter{refno}\par\noindent\hangindent=2.2em\hangafter=1
+  \makebox[2.2em][l]{\color{muted}[\arabic{refno}]}\href{#1}{\color{navy}#2}%
+  \ifx\relax#3\relax\else{\color{muted}\ (#3)}\fi
+  \newline{\color{muted}\url{#1}}\par\vskip0.42em}
+
+\begin{document}
+
+% ------------------------------------------------------------------------------------------------------- title
+{
+\setbeamertemplate{footline}{}
+\begin{frame}
+  \vfill
+  \begin{center}
+    {\titlefont\fontsize{30}{34}\selectfont\color{titleblue}Predictable, not sticky\par}
+    \vskip0.4em
+    {\large\color{navy}Cache-aware routing for offloaded mixture-of-experts\par}
+    \vskip1.4em
+    {\small\color{muted}Foundation of Large Language Models (AI60213) \,\textperiodcentered\, course project\par}
+    \vskip1.3em
+    \renewcommand{\arraystretch}{1.3}
+    {\small
+    \begin{tabular}{@{}l@{\hspace{2.5em}}l@{}}
+      \multicolumn{2}{@{}l}{\textbf{\color{navy}Group Number:} 10} \\[0.3em]
+      \textbf{\color{navy}Names} & \textbf{\color{navy}Roll Numbers} \\
+      Shubhajeet Das & 24AI10013 \\
+      Kingshuk Patra & 24AI10031 \\
+      Putha Sai Dharanidhar Ram & 24AI10004 \\
+      Hansini Arangi & 24AI10018 \\
+    \end{tabular}}
+  \end{center}
+  \vfill
+\end{frame}
+}
+
+% ------------------------------------------------------------------------------------------- problem statement
+\begin{frame}{Problem Statement}
+  \framesubtitle{An 8 GB GPU holds 29 of the 128 experts per layer; every other expert the router picks must be copied in}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.42\textwidth}\small
+    \begin{itemize}\setlength{\itemsep}{0.55em}
+      \item \textbf{Gemma 4 26B-A4B}: 30 MoE layers $\times$ 128 experts; the router picks the \textbf{top 8} per token
+      \item 25.2B parameters, 3.82B active per token; one Q4\_0 expert is 3.19\,MiB
+      \item 8\,GB budget $\Rightarrow$ \textbf{29 slots per layer} (870 experts, 22.7\%, 2.71\,GiB)
+      \item A routed expert that is not on the GPU is a \textbf{miss}: a transfer from host memory
+      \item Original routers + FIFO: \textbf{37\%} of needed experts miss; copies, not arithmetic, set the speed
+    \end{itemize}
+    \column{0.55\textwidth}
+    \begin{tikzpicture}
+      \node[draw=rule, fill=soft, rounded corners=4pt, inner sep=6pt, text width=0.93\linewidth, align=left] {%
+        \footnotesize
+        \textbf{\color{navy}Cache size} (8 GB GPU)
+        \[ k=\Big\lfloor\frac{\text{VRAM budget}-\text{memory in use}-\text{reserve}}{\text{layers}\times\text{bytes per expert}}\Big\rfloor=29 \]
+        \textbf{\color{navy}Transfers} for routers $\theta$ and eviction policy $P$
+        \[ N(\theta,P)=\sum_{t}\sum_{l=1}^{30}\big|\,S^{\theta}_{t,l}\setminus C^{P}_{t-1,l}\big| \]
+        \vskip-0.5em{\centering\scriptsize\color{muted}$S^{\theta}_{t,l}=\operatorname{top}_8\pi_\theta(h_{t,l})$: routed experts;\ \
+          $C^{P}_{t-1,l}$: cache before token $t$, $|C|\le k$\par}
+        \vskip0.2em
+        \textbf{\color{navy}Objectives}\\[0.2em]
+        \hspace*{0.5em}$\min_{P} N(\theta_0,P)$\hfill{\scriptsize\color{muted}eviction: output unchanged}\\[0.25em]
+        \hspace*{0.5em}$\min_{\theta} N(\theta,P)$ s.t.\ $\mathrm{KL}(p_\theta\Vert p_{\theta_0})$ small\hfill{\scriptsize\color{muted}routing: quality checked}\\[0.5em]
+        \textbf{Input:} coding prompt\quad\textbf{Process:} routed decoding through the cache\\
+        \textbf{Output:} code (graded, pass@1) and its transfer count};
+    \end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Problem Statement: data pipeline}
+  \framesubtitle{Every answer is generated, graded, then replayed teacher-forced to record its routes}
+  \vskip0.8em
+  \centering
+  \begin{tikzpicture}[node distance=0.45cm]
+    \node[box, text width=2.55cm] (lcb) {\textbf{LiveCodeBench v6}\\eval / dev / train:\\150 / 101 / 803 problems\\65 traced per split};
+    \node[box, text width=2.4cm, right=of lcb] (gen) {\textbf{Generation}\\Gemma 4 in Ollama\\thinking on\\3,072-token budget};
+    \node[box, text width=2.2cm, right=of gen] (grade) {\textbf{Grading}\\code executed\\against the tests\\$\rightarrow$ pass@1};
+    \node[hot, text width=3.0cm, right=of grade] (trace) {\textbf{Teacher-forced trace}\\top-8 experts per token\\and layer, top-32 logits,\\compressed router input};
+    \node[cold, text width=3.0cm, below=0.7cm of trace] (teach) {\textbf{Teacher signal} (train, dev)\\top-64 next-token\\log-probs + tail};
+    \node[cold, text width=5.4cm, below=0.7cm of gen.south west, anchor=north west] (sim)
+      {\textbf{Cache simulator}: replays the routes through 29 slots\\per layer with any eviction rule $\rightarrow$ transfers};
+    \draw[arr] (lcb) -- (gen); \draw[arr] (gen) -- (grade); \draw[arr] (grade) -- (trace);
+    \draw[arr] (trace) -- (teach);
+    \draw[arr] (trace.south west) -- (sim.east -| trace.south west) -- (sim.east);
+  \end{tikzpicture}
+  \vskip1.2em
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}\small
+    \begin{itemize}\setlength{\itemsep}{0.35em}
+      \item Disjoint splits: tuning on dev, final numbers on eval only
+      \item The simulator is event-exact; a token's own experts are never evicted
+    \end{itemize}
+    \column{0.47\textwidth}\small
+    \begin{itemize}\setlength{\itemsep}{0.35em}
+      \item Eviction never changes the output, so one trace scores every eviction rule
+      \item The demo's JavaScript port reproduces its counts exactly
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------------------------ architecture
+\begin{frame}{Architecture}
+  \framesubtitle{Only the routers are trained, against the cache policy they will be deployed with}
+  \vskip0.6em
+  \centering
+  \begin{tikzpicture}[node distance=0.85cm]
+    \node[box, text width=2.3cm] (model) {\textbf{Gemma 4 26B-A4B}\\experts, attention:\\\emph{frozen}};
+    \node[hot, text width=2.5cm, right=of model] (router) {\textbf{Routers}, 30 layers\\projection, scale,\\per-expert scale};
+    \node[box, text width=2.3cm, right=of router] (sim) {\textbf{Cache simulator}\\29 slots / layer\\deployed policy};
+    \node[box, text width=2.5cm, right=of sim] (pred) {\textbf{Lookahead predictor}\\per-layer MLP\\next $c=8$ tokens};
+    \node[cold, text width=6.6cm, below=0.95cm of router.south west, anchor=north west] (loss)
+      {\textbf{Training loss}\quad$\mathcal{L}=\mathcal{L}_{\mathrm{KL}}+\lambda\,\mathcal{L}_{\mathrm{miss}}+\mu\,\mathcal{L}_{\mathrm{pred}}+\nu\,\mathcal{L}_{\mathrm{util}}$};
+    \draw[arr] (model) -- node[above, lab]{$h_{t,l}$} (router);
+    \draw[arr] (router) -- node[above, lab]{routes} (sim);
+    \draw[arr] (pred) -- node[above, lab]{scores} (sim);
+    \draw[arr] (sim.south) -- node[right, lab]{resident sets} (sim.south |- loss.north);
+    \draw[arr] (pred.south) |- node[pos=0.3, right, lab]{forecast} (loss.east);
+    \draw[arr] (loss.north -| router.south) -- node[left, lab]{gradients} (router.south);
+  \end{tikzpicture}
+  \vskip1.1em
+  \begin{columns}[T,onlytextwidth]
+    \column{0.31\textwidth}\footnotesize
+    \textbf{\color{navy}ProbBelady eviction}\par
+    Belady with the future replaced by a forecast: evict the resident expert least likely to be used in the next
+    8 tokens ($\gamma=0.8$)
+    \column{0.31\textwidth}\footnotesize
+    \textbf{\color{navy}EM-style rounds}\par
+    Refit the predictor on fresh routes of the current routers, then train the routers against it; 3 rounds
+    \column{0.31\textwidth}\footnotesize
+    \textbf{\color{navy}Deployment}\par
+    The trained router tensors are written into a copy of the Q4\_0 GGUF and served by Ollama unchanged
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Architecture: the learning objective}
+  \framesubtitle{Keep the outputs, change the routes: four terms on teacher-forced train traces}
+  \vskip-0.2em
+  \[ \mathcal{L}=\underbrace{\mathcal{L}_{\mathrm{KL}}}_{\text{outputs}}+\lambda\underbrace{\mathcal{L}_{\mathrm{miss}}}_{\text{misses}}
+     +\mu\underbrace{\mathcal{L}_{\mathrm{pred}}}_{\text{predictability}}+\nu\underbrace{\mathcal{L}_{\mathrm{util}}}_{\text{no collapse}} \]
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}\small
+    \begin{itemize}\setlength{\itemsep}{0.5em}
+      \item $\mathcal{L}_{\mathrm{KL}}$: KL to the stored teacher distribution, so routes may change wherever the output does not
+      \item $\mathcal{L}_{\mathrm{miss}}$: routing probability on experts \emph{not resident} under the deployed policy, from
+            simulating the router's own hard routes
+            \[ \textstyle\mathcal{L}_{\mathrm{miss}}=\frac{1}{TL}\sum_{t,l}g_t\sum_{e\notin C_{t,l}\cup R_{t,l}}\pi_{t,l}(e) \]
+    \end{itemize}
+    \column{0.48\textwidth}\small
+    \begin{itemize}\setlength{\itemsep}{0.5em}
+      \item $\mathcal{L}_{\mathrm{pred}}$ (new): pulls future routing toward the forecast made at $t$
+            \[ \textstyle\mathcal{L}_{\mathrm{pred}}=-\frac{\sum_{j=1}^{c}\gamma^{j-1}\sum_e \hat P_t(e)\log\pi_{t+j}(e)}{\sum_{j=1}^{c}\gamma^{j-1}} \]
+      \item $\mathcal{L}_{\mathrm{util}}$: hinge when per-layer usage entropy drops too far below the original's
+      \item Gates: the original top-3 experts ($R$) are never penalised; confident tokens weigh more ($g_t$)
+    \end{itemize}
+  \end{columns}
+  \vskip0.5em
+  \src{Main run: $\lambda=\mu=\nu=0.1$, 400 AdamW steps (lr $10^{-4}$, cosine, 50 warm-up), 4 sequences per step,
+  1,024-token windows, 3 rounds, 2$\times$T4 on Kaggle.}
+\end{frame}
+
+% -------------------------------------------------------------------------------------------- contribution code
+\begin{frame}[fragile]{Contribution Code: the loss terms}
+  \framesubtitle{\texttt{moecache/train/losses.py}: the expected miss and the new predictability term}
+\begin{lstlisting}[style=py]
+def expected_miss(pi, resident, rank_gate, token_gate, layer_weight=None):
+    per_expert = pi * (~resident).float() * (~rank_gate).float()
+    per_event = per_expert.sum(-1)  # [T, L]
+    if layer_weight is not None:
+        per_event = per_event * layer_weight
+    return (per_event * token_gate[..., None]).mean()
+
+def predictability(predicted, pi, rank_gate, token_gate, c=8, gamma=0.8, layer_weight=None):
+    predicted = predicted / predicted.sum(-1, keepdim=True).clamp(min=1e-6)
+    T = pi.shape[0]
+    total, weight = 0.0, 0.0
+    log_pi = torch.log(pi.clamp(min=1e-12))
+    for j in range(1, c + 1):
+        if T - j <= 0:
+            break
+        g = gamma ** (j - 1)
+        term = -(predicted[:-j].detach() * log_pi[j:] * (~rank_gate[j:]).float()).sum(-1)  # [T-j, L]
+        if layer_weight is not None:
+            term = term * layer_weight
+        total = total + g * (term * token_gate[j:][..., None]).mean()
+        weight += g
+    return total / max(weight, 1e-9)
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Contribution Code: one training step}
+  \framesubtitle{\texttt{moecache/train/train\_router.py}: replay the student's routes, then combine the four terms}
+\begin{lstlisting}[style=py]
+L_KL = LS.kl_output(top, tail, lp_t, tail_t)
+# run the student's routes through the deployed policy; the resident sets are constants in the loss
+at = window_trace(out, P, a, W, z["phases"].astype(np.uint8))
+pre = prefill_steps(at.prompt_routes)
+pol = cfg.deployed_policy
+if pol == "prob_belady" and predictor is not None:
+    scores = predict_trace(predictor, at, device=device)
+    res = simulate(at.routes, pol, capacity=_cap(cfg), prefill=pre, scores=scores, record_resident=True)
+# ... (other deployed policies)
+resident = torch.as_tensor(np.stack([res.resident[l][wt:] for l in range(eng.L)], 1).astype(bool), device=device)
+# router outputs for the window on detached inputs: these terms don't backprop through the layers
+pi = torch.stack([LS.router_probs(eng.routers[l].logits_of(out.inputs[l])) for l in range(eng.L)], 1)  # [W, L, E]
+# ... (rank gate rg, token gate tg)
+L_miss = LS.expected_miss(pi, resident, rg, tg, layer_w)
+L_util = LS.util_guard(pi, base_entropy)
+L_pred = pi.sum() * 0.0
+if cfg.mu > 0 and scores is not None:
+    P_scores = torch.as_tensor(scores[wt : wt + W], device=device)
+    L_pred = LS.predictability(P_scores, pi, rg, tg, cfg.c, cfg.gamma, layer_w)
+if cfg.method == "ours":
+    loss = L_KL + cfg.lam * L_miss + cfg.mu * L_pred + cfg.nu * L_util
+# ... (the ReMoE, Joint-Router and Temporal baselines use the same step)
+\end{lstlisting}
+\end{frame}
+
+% ------------------------------------------------------------------------------- benchmark methods and evaluation
+\begin{frame}{Benchmark Methods and Evaluation}
+  \framesubtitle{Every method is scored on the same recorded routes, with 29 slots per layer}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.46\textwidth}
+    \textbf{\color{navy}Compared against}\par\vskip0.35em\small
+    \begin{itemize}\setlength{\itemsep}{0.4em}
+      \item \textbf{Eviction rules} on the original routes: FIFO, LRU, LFU, LFRU (frequency + recency), MRS
+      \item \textbf{Belady}: evicts the expert needed furthest ahead; the offline optimum for any eviction rule
+      \item \textbf{ProbBelady}: our learned online rule
+      \item \textbf{Training-free routing}: SMoE substitution of near-tied, non-resident experts
+      \item \textbf{Ablation}: the same training with $\mu=0$ (no $\mathcal{L}_{\mathrm{pred}}$), KL-matched, 2 seeds
+    \end{itemize}
+    \column{0.5\textwidth}
+    \textbf{\color{navy}Metrics}\par\vskip0.35em\footnotesize
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{@{}p{0.25\linewidth}p{0.68\linewidth}@{}}
+      \toprule
+      Transfers & per answer, simulated on its recorded routes \\
+      Miss rate & transfers $/$ (tokens $\times$ 30 layers $\times$ 8) \\
+      pass@1 & code run against the tests; paired bootstrap CI, $\pm$3-point margin \\
+      Output KL & student vs original next-token distribution \\
+      Gap\,/\,Belady & (ProbBelady $-$ Belady) $/$ Belady \\
+      Copy time & measured time per expert $\times$ transfers \\
+      \bottomrule
+    \end{tabular}
+    \vskip0.6em
+    \src{Final test: 65 eval problems, 260 answers (original, 4 per problem) vs 164 (trained). Ablation: 130 dev traces.}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------------------ results and discussion
+\begin{frame}{Results and Discussion: eviction alone}
+  \framesubtitle{Perfect eviction would halve the transfers; online rules get part of the way}
+  \vskip0.3em
+  \begin{columns}[c,onlytextwidth]
+    \column{0.56\textwidth}
+    \begin{tikzpicture}
+      \begin{axis}[slide, xbar, width=0.86\linewidth, height=5.0cm, bar width=9pt, xmin=0, xmax=44,
+        ymin=0.5, ymax=5.5, ytick={1,2,3,4,5}, yticklabels={Belady (offline),ProbBelady,LFRU,LRU,FIFO},
+        xlabel={miss rate on the original routes (\%)}, xmajorgrids,
+        nodes near coords, nodes near coords align=horizontal,
+        every node near coord/.append style={font=\scriptsize, /pgf/number format/fixed, /pgf/number format/fixed zerofill,
+          /pgf/number format/precision=1}]
+        \addplot[fill=orig, draw=none, bar shift=0pt] coordinates {(37.1,5) (32.8,4) (28.6,3) (18.4,1)};
+        \addplot[fill=ours, draw=none, bar shift=0pt] coordinates {(27.0,2)};
+      \end{axis}
+    \end{tikzpicture}
+    \column{0.4\textwidth}\small
+    \begin{itemize}\setlength{\itemsep}{0.5em}
+      \item Belady needs \textbf{2.0$\times$ fewer} transfers than FIFO
+      \item LFRU, the best hand-written rule, covers 46\% of that reduction
+      \item The predictor reaches recall@8 of 0.40; \textbf{ProbBelady} beats every hand-written rule but closes only
+            \textbf{15.7\%} of the LFRU\,$\to$\,Belady gap (target 50\%)
+      \item Prefetching and a thinking-phase rule changed nothing
+    \end{itemize}
+  \end{columns}
+  \vskip0.3em\src{Gates 1 and 2 on 260 eval traces (WRITEUP \S4.2--4.3).}
+\end{frame}
+
+\begin{frame}{Results and Discussion: trained routers}
+  \framesubtitle{Trained routers + ProbBelady need 4.6$\times$ fewer transfers than the original routers + LRU}
+  \vskip0.2em
+  \begin{columns}[c,onlytextwidth]
+    \column{0.58\textwidth}
+    \begin{tikzpicture}
+      \begin{axis}[slide, ybar, area legend, width=\linewidth, height=5.3cm, bar width=15pt, ymin=0, ymax=340,
+        xmin=0.5, xmax=3.5, xtick={1,2,3}, xticklabels={LRU,ProbBelady,Belady (optimal)},
+        ylabel={transfers per answer (thousands)}, ymajorgrids, nodes near coords,
+        legend style={at={(0.98,0.97)}, anchor=north east}]
+        \addplot[fill=orig, draw=none] coordinates {(1,290) (2,238) (3,162)};
+        \addplot[fill=ours, draw=none] coordinates {(1,81) (2,63) (3,42)};
+        \legend{original routers, trained routers}
+      \end{axis}
+    \end{tikzpicture}
+    \column{0.37\textwidth}
+    \stat{4.6$\times$}{ours}{fewer copies than original + LRU: 289,908 $\to$ 62,857 (ratio 0.217, 95\% CI 0.209--0.225)}\par\vskip0.8em
+    \stat{2.6$\times$}{ours}{fewer than the original routes with \emph{optimal} eviction}\par\vskip0.8em
+    \stat{87 vs 120}{navy}{distinct experts per layer per answer}
+  \end{columns}
+  \vskip0.3em\src{65 eval problems, generated in Ollama, routes replayed through the simulator (WRITEUP \S4.6). With plain LRU
+  (8.9\% misses) the trained routers already beat Belady on the original routes (18.4\%).}
+\end{frame}
+
+\begin{frame}{Results and Discussion: quality}
+  \framesubtitle{pass@1 drops 4.7 points, concentrated on hard problems}
+  \vskip0.3em
+  \begin{columns}[c,onlytextwidth]
+    \column{0.56\textwidth}
+    \begin{tikzpicture}
+      \begin{axis}[slide, ybar, area legend, width=\linewidth, height=5.2cm, bar width=10pt, ymin=0, ymax=115,
+        xmin=0.5, xmax=4.5, xtick={1,2,3,4}, xticklabels={easy (26),medium (22),hard (17),all (65)},
+        ylabel={pass@1 (\%)}, ymajorgrids, nodes near coords,
+        every node near coord/.append style={font=\tiny, /pgf/number format/fixed, /pgf/number format/fixed zerofill,
+          /pgf/number format/precision=1},
+        legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, /tikz/every even column/.append style={column sep=0.8em}}]
+        \addplot[fill=orig, draw=none] coordinates {(1,98.1) (2,79.5) (3,60.3) (4,81.9)};
+        \addplot[fill=ours, draw=none] coordinates {(1,98.1) (2,81.1) (3,40.2) (4,77.2)};
+        \legend{original routers, trained routers}
+      \end{axis}
+    \end{tikzpicture}
+    \column{0.4\textwidth}\small
+    \begin{itemize}\setlength{\itemsep}{0.55em}
+      \item Overall \textbf{81.9\% $\to$ 77.2\%}: $-$4.7 points, paired 95\% CI $-$9.7 to 0.0
+      \item Easy unchanged, medium about equal, hard about \textbf{20 points lower}
+      \item Answers slightly longer (3,768 vs 3,679 tokens) and more often truncated (18.7\% vs 14.6\%)
+    \end{itemize}
+  \end{columns}
+  \vskip0.3em\src{Problems per difficulty in brackets (WRITEUP \S4.6).}
+\end{frame}
+
+\begin{frame}{Results and Discussion: does the predictability term help?}
+  \framesubtitle{At about the same output KL, $\mathcal{L}_{\mathrm{pred}}$ gives 0.71$\times$ the transfers, on all 65 dev problems}
+  \vskip0.2em
+  \begin{columns}[c,onlytextwidth]
+    \column{0.57\textwidth}
+    \begin{tikzpicture}
+      \begin{axis}[slide, width=\linewidth, height=5.4cm, xmin=-0.001, xmax=0.028, ymin=30, ymax=265,
+        xlabel={output KL to the original model}, ylabel={transfers per dev trace (thousands)}, grid=major,
+        scaled x ticks=false, xticklabel style={/pgf/number format/fixed, /pgf/number format/precision=3},
+        legend style={at={(0.98,0.97)}, anchor=north east}, dotlegend]
+        \addplot[only marks, mark=*, mark size=2.6pt, color=orig] coordinates {(0.0001,240.0)};
+        \addplot[only marks, mark=*, mark size=2.6pt, color=muzero] coordinates {(0.0065,137.4) (0.0066,136.8) (0.0100,109.3) (0.0098,108.3)};
+        \addplot[only marks, mark=*, mark size=2.6pt, color=ours] coordinates {(0.0108,77.0) (0.0144,59.7) (0.0252,48.5)};
+        \legend{original routing, $\mu=0$ (no $\mathcal{L}_{\mathrm{pred}}$), $\mu>0$}
+        \node[lab, anchor=west] at (axis cs:0.0072,140) {$\lambda=0.1$, steps 133 and 266};
+        \node[lab, anchor=west] at (axis cs:0.0106,111) {$\lambda=0.3$, 2 seeds};
+        \node[lab, anchor=east] at (axis cs:0.0102,77) {$\mu=0.1$};
+        \node[lab, anchor=west] at (axis cs:0.0149,60) {main run};
+        \node[lab, anchor=south] at (axis cs:0.0252,52) {$\mu=0.3$};
+      \end{axis}
+    \end{tikzpicture}
+    \column{0.4\textwidth}\small
+    \begin{itemize}\setlength{\itemsep}{0.5em}
+      \item KL-matched pair: \textbf{0.71$\times$} the transfers (95\% CI 0.707--0.715), fewer on \textbf{65 of 65}
+            problems; \textbf{0.77$\times$} at exactly equal KL
+      \item Two seeds agree within 1.9\%
+      \item Without $\mathcal{L}_{\mathrm{pred}}$, training \textbf{stalls} after round 1 (137k $\to$ 137k)
+      \item \textbf{Not the predicted mechanism}: gap\,/\,Belady \emph{grows} with $\mu$ (0.44--0.45, 0.49--0.50, 0.51);
+            routes get cheaper for \emph{any} cache
+    \end{itemize}
+  \end{columns}
+  \vskip0.2em\src{Every saved router rescored on all 130 dev traces (WRITEUP \S4.7).}
+\end{frame}
+
+\begin{frame}{Results and Discussion: copy time on a real GPU}
+  \framesubtitle{179\,\textmu s per 3.19\,MiB expert turns the transfer counts into seconds}
+  \vskip1.0em
+  \centering
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    \textbf{Configuration} & \textbf{Copied / answer} & \textbf{Copy time / answer} & \textbf{Per token} \\
+    \midrule
+    \legendbox{orig}\ \ original routers, LRU & 970 GB & 51.9 s & 14.1 ms \\
+    \legendbox{orig}\ \ original routers, Belady (optimal) & 544 GB & 29.1 s & 7.9 ms \\
+    \legendbox{ours}\ \ \textbf{trained routers, ProbBelady} & \textbf{210 GB} & \textbf{11.2 s} & \textbf{3.0 ms} \\
+    \bottomrule
+  \end{tabular}
+  \vskip1.4em
+  \raggedright
+  \begin{columns}[T,onlytextwidth]
+    \column{0.31\textwidth}\footnotesize
+    \textbf{\color{navy}Measurement}\par Real-size Q4\_0 experts copied from pinned host memory, 8 back to back
+    \column{0.31\textwidth}\footnotesize
+    \textbf{\color{navy}Hardware}\par NVIDIA GeForce RTX 5060 Laptop GPU, PCIe 5.0 $\times$8: 18.7 GB/s
+    \column{0.31\textwidth}\footnotesize
+    \textbf{\color{navy}Scope}\par Copy time only: a runtime overlaps copies with compute, so this is the transfer part of decode time
+  \end{columns}
+  \vskip0.6em\src{WRITEUP \S4.8.}
+\end{frame}
+
+\begin{frame}{Results and Discussion: what worked, what did not}
+  \framesubtitle{A large efficiency gain, bought with quality on hard problems}
+  \vskip0.2em
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{tikzpicture}
+      \node[draw=muzero, fill=muzero!8, rounded corners=4pt, inner sep=7pt] {%
+        \begin{minipage}[t][5.1cm][t]{0.9\linewidth}
+        \textbf{\color{muzero!60!black}What worked}\par\vskip0.4em\small
+        \begin{itemize}\setlength{\itemsep}{0.45em}
+          \item Training only the routers, anchored on output KL, makes a 22.7\% cache serve routing far better
+          \item 4.6$\times$ fewer copies than original + LRU, well below any eviction rule on the original routes
+          \item $\mathcal{L}_{\mathrm{pred}}$ is a real part of it: 23--29\% fewer copies at equal KL, across seeds and problems
+        \end{itemize}
+        \end{minipage}};
+    \end{tikzpicture}
+    \column{0.48\textwidth}
+    \begin{tikzpicture}
+      \node[draw=ours, fill=ours!8, rounded corners=4pt, inner sep=7pt] {%
+        \begin{minipage}[t][5.1cm][t]{0.9\linewidth}
+        \textbf{\color{ours!70!black}Limitations}\par\vskip0.4em\small
+        \begin{itemize}\setlength{\itemsep}{0.45em}
+          \item Not quality-neutral: hard problems lose about 20 points of pass@1
+          \item Mechanism: the online-vs-optimal gap does not shrink; the routes become intrinsically cheaper instead
+          \item The learned predictor closes only 15.7\% of the gap to Belady
+          \item Scope: 65 problems per split; the trained baselines and 6 further ablations were not run due to time constraint.
+        \end{itemize}
+        \end{minipage}};
+    \end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Conclusion}
+  \framesubtitle{Predictable, not sticky: route so that the cache can keep up}
+  \vskip0.6em
+  \begin{columns}[T,onlytextwidth]
+    \column{0.3\textwidth}
+    \stat{4.6$\times$}{ours}{fewer expert copies per answer (trained + ProbBelady vs original + LRU)}
+    \column{0.3\textwidth}
+    \stat{0.71$\times$}{navy}{the transfers with $\mathcal{L}_{\mathrm{pred}}$ at matched KL, on 65 of 65 dev problems}
+    \column{0.3\textwidth}
+    \stat{$-$4.7 pts}{orig}{pass@1 (81.9\% $\to$ 77.2\%), mostly on hard problems}
+  \end{columns}
+  \vskip1.4em
+  \small
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item Eviction alone is bounded by Belady (2.0$\times$ over FIFO); changing the routes goes far below that bound
+    \item The predictability term helps by making routes cheaper for any cache, not by closing the online-vs-optimal gap
+    \item Only the routers change: experts and attention stay frozen, and the trained routers run in stock Ollama
+    \item Every number in the report links to its source file; the checkpoints (10.6 GB) are fetched with \texttt{checkpoints.py}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------------- references
+\begin{frame}{References}
+  \framesubtitle{Prior work and the benchmark this project builds on (titles link to the papers)}
+  \vskip0.3em
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \footnotesize
+    \refitem{https://neurips.cc/virtual/2026/156996}{Fewer Expert Transfers Without Changing Routing}{}
+    \refitem{https://arxiv.org/pdf/2608.07911}{Reproducible Evaluation of MoE Expert Caching}{}
+    \refitem{https://arxiv.org/pdf/2609.12978}{SeqMoE}{}
+    \refitem{https://arxiv.org/pdf/2607.24787}{SpecPrefetch}{}
+    \refitem{https://arxiv.org/html/2602.03921v1}{SpecMD}{}
+    \refitem{https://arxiv.org/pdf/2504.05897}{HybriMoE}{}
+    \refitem{https://arxiv.org/html/2608.21614}{SAEM}{}
+    \column{0.48\textwidth}
+    \footnotesize
+    \refitem{https://proceedings.iclr.cc/paper_files/paper/2025/hash/8cd1ce03ea58b3d7dfd809e4d42f08ea-Abstract-Conference.html}{Fiddler}{ICLR 2025}
+    \refitem{https://proceedings.iclr.cc/paper_files/paper/2026/file/6a7a2238da2b755e6dc1dbe278c60c2a-Paper-Conference.pdf}{Not All Models Suit Expert Offloading}{ICLR 2026}
+    \refitem{https://arxiv.org/abs/2412.00099}{Mixture of Cache-Conditional Experts}{TMLR 2025}
+    \refitem{https://arxiv.org/pdf/2508.18983}{SMoE expert substitution}{}
+    \refitem{https://arxiv.org/abs/2610.34721}{Prefetch-Steered Routing}{}
+    \refitem{https://arxiv.org/pdf/2605.27081}{ReMoE}{ICML 2026}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{References (continued)}
+  \framesubtitle{Prior work and the benchmark this project builds on (titles link to the papers)}
+  \vskip0.3em
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \footnotesize
+    \refitem{https://arxiv.org/html/2609.04895v1}{Cache-Aware Joint Router Adaptation}{}
+    \refitem{https://neurips.cc/virtual/2026/170072}{Temporal MoE}{NeurIPS 2026 On-Device workshop}
+    \refitem{https://arxiv.org/abs/2602.11192}{MELINOE}{}
+    \refitem{https://arxiv.org/pdf/2607.08780}{Sticky Routing}{}
+    \refitem{https://arxiv.org/abs/2604.20156}{Temporally Extended MoE}{}
+    \refitem{https://neurips.cc/virtual/2026/164462}{Cache-Aware Routing}{NeurIPS 2026 ELLIS workshop}
+    \column{0.48\textwidth}
+    \footnotesize
+    \refitem{https://orbilu.uni.lu/bitstream/10993/65750/1/ICSME25-ExpertCache.pdf}{ExpertCache}{ICSME 2025}
+    \refitem{https://arxiv.org/pdf/2608.18261}{Cacheable by Design?}{}
+    \refitem{https://arxiv.org/pdf/2608.13565}{Depth-aware sensitivity of MoE}{}
+    \refitem{https://arxiv.org/abs/2607.24434}{DraftExpert}{}
+    \refitem{https://arxiv.org/abs/2605.22106}{ArborKV}{ICML 2026; source of the constrained budget-allocation idea}
+    \refitem{https://livecodebench.github.io}{LiveCodeBench}{}
+  \end{columns}
+\end{frame}
+
+\end{document}

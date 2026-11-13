@@ -1,0 +1,58 @@
+{
+ "verdict": "AC",
+ "all": {
+  "total": 7,
+  "passed": 7,
+  "pass_all": true
+ },
+ "private": {
+  "total": 7,
+  "passed": 7,
+  "pass_all": true
+ },
+ "public": {
+  "total": 0,
+  "passed": 0,
+  "pass_all": false
+ },
+ "first_failure": null,
+ "max_test_time": 0.13528132438659668,
+ "code": "import sys\n\ndef solve():\n    # Read the input N from standard input\n    try:\n        line = sys.stdin.readline()\n        if not line:\n            return\n        n = int(line.strip())\n    except EOFError:\n        return\n    except ValueError:\n        return\n\n    # Water stations are at positions 0, 5, 10, ..., 100.\n    # The goal is to find the position of the water station nearest to N.\n    # The station positions can be represented as 5 * k for k = 0, 1, 2, ..., 20.\n    # Since the problem states the nearest station is uniquely determined,\n    # and N is an integer, we can find the nearest station by checking\n    # the station below (N // 5 * 5) and the station above ((N // 5 * 5) + 5).\n    \n    # Find the station below N\n    low_station = (n // 5) * 5\n    # Find the station above N\n    # Note: The max station is 100. If n is already 100, low_station is 100 and\n    # high_station would be 105, but the distance calculation handles it.\n    high_station = low_station + 5\n    \n    # Calculate the absolute distance to each of these two stations.\n    # We must ensure we respect the course limit (max station at 100).\n    # However, the question asks for the position of the nearest water station.\n    # The \"station above\" might exceed 100, but if n is 100, high_station (105)\n    # will be further than low_station (100), so it won't be chosen.\n    \n    dist_low = abs(n - low_station)\n    dist_high = abs(n - high_station)\n    \n    # We must consider the constraints: stations are at 0, 5, 10, ..., 100.\n    # If n is 100, the nearest station is 100.\n    # If n is 53, low is 50 (dist 3), high is 55 (dist 2). Output 55.\n    # If n is 21, low is 20 (dist 1), high is 25 (dist 4). Output 20.\n    \n    # Use a loop to check all possible stations if we want to be absolutely safe.\n    # But for integer N, the closest station must be either (n // 5 * 5) \n    # or (n // 5 + 1) * 5.\n    \n    if dist_low < dist_high:\n        print(low_station)\n    elif dist_high < dist_low:\n        # If n is 100, dist_low=0, dist_high=5, so dist_low < dist_high is true.\n        # The only case where we need to be careful is if high_station > 100.\n        # But if n <= 100, then n - low_station < high_station - n \n        # would only happen if high_station is the correct one.\n        # If high_station > 100, it won't actually exist.\n        # Let's use the loop-based method to be completely safe and clear.\n        print(high_station)\n    else:\n        # If distances are equal, the problem guarantees the station is unique.\n        # This should not happen based on the problem statement for integer N.\n        print(low_station)\n\n# Alternatively, a safer way that covers the 0-100 constraint perfectly:\ndef solve_safe():\n    import sys\n    line = sys.stdin.readline()\n    if not line:\n        return\n    n = int(line.strip())\n    \n    stations = [i * 5 for i in range(21)] # 0, 5, ..., 100\n    min_dist = 101\n    nearest_station = 0\n    \n    for s in stations:\n        dist = abs(n - s)\n        if dist < min_dist:\n            min_dist = dist\n            nearest_station = s\n        # We don't need to worry about ties because the problem says it's unique.\n            \n    print(nearest_station)\n\nif __name__ == \"__main__\":\n    solve_safe()\n\n",
+ "tests": [
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12862491607666016
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1197512149810791
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11634469032287598
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11798238754272461
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13528132438659668
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11946940422058105
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11967182159423828
+  }
+ ]
+}

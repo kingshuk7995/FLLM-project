@@ -1,0 +1,58 @@
+{
+ "verdict": "AC",
+ "all": {
+  "total": 7,
+  "passed": 7,
+  "pass_all": true
+ },
+ "private": {
+  "total": 7,
+  "passed": 7,
+  "pass_all": true
+ },
+ "public": {
+  "total": 0,
+  "passed": 0,
+  "pass_all": false
+ },
+ "first_failure": null,
+ "max_test_time": 0.13086628913879395,
+ "code": "import sys\n\ndef solve():\n    \"\"\"\n    Reads the input N, representing Takahashi's position on an ultramarathon course,\n    and finds the nearest water station, which are located every 5 km (0, 5, 10, ..., 100).\n    \"\"\"\n    # Reading input from Standard Input\n    line = sys.stdin.readline()\n    if not line:\n        return\n    \n    try:\n        N = int(line.strip())\n    except ValueError:\n        return\n\n    # The water stations are at multiples of 5 km: 0, 5, 10, ..., 100.\n    # For any given position N, the nearest station is either the largest multiple\n    # of 5 that is less than or equal to N, or the smallest multiple of 5 that is\n    # greater than or equal to N.\n    \n    # Calculate the largest multiple of 5 less than or equal to N\n    lower_multiple = (N // 5) * 5\n    \n    # Calculate the smallest multiple of 5 greater than N\n    upper_multiple = lower_multiple + 5\n    \n    # Note that for N=100, lower_multiple will be 100 and upper_multiple will be 105.\n    # However, according to the problem, the course ends at 100, so we don't need to worry\n    # about anything beyond 100. Since N is at most 100, N/5 is at most 20,\n    # so the multiples calculated are always within the valid range (0 to 105).\n    # Because the water stations are strictly at 0, 5, ..., 100,\n    # we only consider the upper_multiple if it is <= 100.\n    # Actually, the logic (N - lower_multiple) <= (upper_multiple - N)\n    # will still correctly identify the nearest multiple, even if the math \n    # considers a theoretical station at 105.\n    \n    # Find the distance to the lower multiple and upper multiple\n    dist_to_lower = abs(N - lower_multiple)\n    dist_to_upper = abs(N - upper_multiple)\n    \n    # Determine which station is closer\n    if dist_to_lower <= dist_to_upper:\n        # Since the problem guarantees the nearest station is unique,\n        # the case dist_to_lower == dist_to_upper won't occur if N is an integer.\n        # However, we'll use <= to be safe.\n        print(lower_multiple)\n    else:\n        print(upper_multiple)\n\nif __name__ == \"__main__\":\n    solve()\n\n",
+ "tests": [
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12511181831359863
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13086628913879395
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1262514591217041
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1270890235900879
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13062119483947754
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1279747486114502
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12756586074829102
+  }
+ ]
+}

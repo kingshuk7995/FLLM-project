@@ -1,0 +1,186 @@
+{
+ "n_problems": 65,
+ "samples": {
+  "original": 260,
+  "ours": 164
+ },
+ "pass_at_1": {
+  "original": 0.8192307692307692,
+  "ours": 0.7717948717948717,
+  "diff_ci": {
+   "diff": -0.04743589743589744,
+   "lo": -0.09743589743589745,
+   "hi": -1.708035422500241e-18,
+   "n": 65
+  },
+  "equivalent_3pp": false
+ },
+ "pass_at_1_by_difficulty": {
+  "easy": {
+   "problems": 26,
+   "original": 0.9807692307692307,
+   "ours": 0.9807692307692307
+  },
+  "medium": {
+   "problems": 22,
+   "original": 0.7954545454545454,
+   "ours": 0.8106060606060606
+  },
+  "hard": {
+   "problems": 17,
+   "original": 0.6029411764705882,
+   "ours": 0.4019607843137254
+  }
+ },
+ "transfers": [
+  {
+   "routers": "original",
+   "policy": "fifo",
+   "transfers_per_sample": 327451.9846153846,
+   "miss_rate": 0.3708198834248345,
+   "transfers_per_solved": 316517.41784037556
+  },
+  {
+   "routers": "original",
+   "policy": "lru",
+   "transfers_per_sample": 289908.45,
+   "miss_rate": 0.32830406497351133,
+   "transfers_per_solved": 280847.45070422534
+  },
+  {
+   "routers": "original",
+   "policy": "lfru",
+   "transfers_per_sample": 252335.97307692308,
+   "miss_rate": 0.28575547108130295,
+   "transfers_per_solved": 244906.69014084508
+  },
+  {
+   "routers": "original",
+   "policy": "prob_belady",
+   "transfers_per_sample": 238260.3923076923,
+   "miss_rate": 0.26981571360475665,
+   "transfers_per_solved": 231302.23004694836
+  },
+  {
+   "routers": "original",
+   "policy": "belady",
+   "transfers_per_sample": 162475.14615384614,
+   "miss_rate": 0.1839934328905317,
+   "transfers_per_solved": 157388.71361502347
+  },
+  {
+   "routers": "ours",
+   "policy": "fifo",
+   "transfers_per_sample": 115402.69230769231,
+   "miss_rate": 0.1276292052439719,
+   "transfers_per_solved": 108010.5748031496
+  },
+  {
+   "routers": "ours",
+   "policy": "lru",
+   "transfers_per_sample": 80645.15897435899,
+   "miss_rate": 0.0891621633898602,
+   "transfers_per_solved": 75336.53543307087
+  },
+  {
+   "routers": "ours",
+   "policy": "lfru",
+   "transfers_per_sample": 66847.29358974358,
+   "miss_rate": 0.073937491651836,
+   "transfers_per_solved": 62736.188976377955
+  },
+  {
+   "routers": "ours",
+   "policy": "prob_belady",
+   "transfers_per_sample": 62857.428205128206,
+   "miss_rate": 0.06954486350650467,
+   "transfers_per_solved": 59065.72440944882
+  },
+  {
+   "routers": "ours",
+   "policy": "belady",
+   "transfers_per_sample": 41925.16410256411,
+   "miss_rate": 0.046378147359222244,
+   "transfers_per_solved": 39224.25196850394
+  }
+ ],
+ "ratio_ours_over_original": {
+  "fifo": {
+   "ratio": 0.3524263028768657,
+   "lo": 0.3412724588750441,
+   "hi": 0.3642923651534521
+  },
+  "lru": {
+   "ratio": 0.2781745719186832,
+   "lo": 0.26825359194650866,
+   "hi": 0.2887827466565999
+  },
+  "lfru": {
+   "ratio": 0.26491384789344163,
+   "lo": 0.25565188475939976,
+   "hi": 0.27478894918837465
+  },
+  "prob_belady": {
+   "ratio": 0.2638182015748273,
+   "lo": 0.25469090625482466,
+   "hi": 0.27354642521787437
+  },
+  "belady": {
+   "ratio": 0.25804047631300836,
+   "lo": 0.2489915583575526,
+   "hi": 0.2677078751232479
+  }
+ },
+ "headline": {
+  "original_lru": 289908.45,
+  "ours_prob_belady": 62857.428205128206,
+  "reduction": 4.612158948882161,
+  "ratio_ci": {
+   "ratio": 0.21681819969417312,
+   "lo": 0.2091176636416854,
+   "hi": 0.22512306634836227
+  }
+ },
+ "lengths_and_usage": {
+  "tokens": {
+   "original": 3679.369230769231,
+   "ours": 3767.625641025641
+  },
+  "think": {
+   "original": 2903.730769230769,
+   "ours": 2944.7589743589747
+  },
+  "budget_hit": {
+   "original": 0.8192307692307692,
+   "ours": 0.8487179487179488
+  },
+  "answer_truncated": {
+   "original": 0.14615384615384616,
+   "ours": 0.18717948717948718
+  },
+  "distinct": {
+   "original": 120.07141025641025,
+   "ours": 86.63081196581197
+  }
+ },
+ "verdicts": {
+  "original": {
+   "AC": 213,
+   "TLE": 11,
+   "WA": 2,
+   "no code": 34
+  },
+  "ours": {
+   "AC": 127,
+   "RE": 3,
+   "TLE": 7,
+   "no code": 27
+  }
+ },
+ "paired_outcomes_same_seed": {
+  "both": 123,
+  "only_original": 14,
+  "only_ours": 4,
+  "neither": 23
+ }
+}

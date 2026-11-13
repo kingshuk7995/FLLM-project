@@ -1,0 +1,40 @@
+# Python
+**/__pycache__/
+**/.vscode/
+*.py[cod]
+*.nbi
+*.nbc
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+
+# partial writes from resumable jobs
+*.tmp
+*.tmp.npz
+# Checkpoints: model weights and recorded routing traces (10.6 GB). They are shared on Google Drive instead;
+# `python checkpoints.py fetch` puts them back at these same paths (see README.md, "Checkpoints").
+*.pt
+*.npz
+*.gguf
+checkpoints/*
+!checkpoints/manifest.json
+
+# Run logs are part of the record (the parent repository's .gitignore excludes *.log)
+!*.log
+
+# Local only
+to_remove/
+.ruff_cache/
+
+# LaTeX build files (presentation/slides.pdf is built with: xelatex slides.tex)
+*.aux
+*.fdb_latexmk
+*.fls
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.synctex.gz
+*.xdv
+presentation/*.log

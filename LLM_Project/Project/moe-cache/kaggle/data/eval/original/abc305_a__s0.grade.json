@@ -1,0 +1,58 @@
+{
+ "verdict": "AC",
+ "all": {
+  "total": 7,
+  "passed": 7,
+  "pass_all": true
+ },
+ "private": {
+  "total": 7,
+  "passed": 7,
+  "pass_all": true
+ },
+ "public": {
+  "total": 0,
+  "passed": 0,
+  "pass_all": false
+ },
+ "first_failure": null,
+ "max_test_time": 0.1805133819580078,
+ "code": "import sys\n\n# The problem asks us to find the position of the nearest water station to Takahashi.\n# Water stations are located every 5 km along a 100 km course, starting from 0 km and ending at 100 km.\n# This means water stations are at 0, 5, 10, 15, ..., 100 km.\n# Takahashi is at the N-th km point (0 <= N <= 100).\n# Since N is an integer and water stations are multiples of 5, the nearest station will always be unique.\n\ndef solve():\n    # Read input from standard input.\n    # Using sys.stdin.read().split() to handle potential extra spaces or newlines.\n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    \n    # The first (and only) input is N.\n    try:\n        n = int(input_data[0])\n    except ValueError:\n        return\n\n    # Generate a list of all water station positions.\n    # Since stations are every 5 km from 0 to 100, there are (100/5) + 1 = 21 stations.\n    stations = [i * 5 for i in range(21)]\n\n    # To find the nearest station, we look for the station 's' in 'stations'\n    # that minimizes the absolute difference |s - n|.\n    # Python's min function with a key argument is highly efficient for this purpose.\n    nearest_station = min(stations, key=lambda s: abs(s - n))\n\n    # Output the position of the nearest water station.\n    print(nearest_station)\n\nif __name__ == \"__main__\":\n    solve()\n\n",
+ "tests": [
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11391592025756836
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1128089427947998
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11383724212646484
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11429047584533691
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11809420585632324
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1805133819580078
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.146620512008667
+  }
+ ]
+}

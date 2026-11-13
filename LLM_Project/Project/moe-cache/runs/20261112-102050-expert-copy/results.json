@@ -1,0 +1,112 @@
+{
+ "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU, 5, 5, 8, 16, 610.74",
+ "torch": "2.11.0+cu128",
+ "cuda": "12.8",
+ "expert_bytes": 3345408,
+ "us_per_expert": {
+  "single": 201.927679926157,
+  "batch": 178.8723201751709,
+  "pageable": 457.5237135887146
+ },
+ "gb_per_s": {
+  "single": 16.567357190571315,
+  "batch": 18.70277076254067,
+  "pageable": 7.311988210970227
+ },
+ "tokens_per_sample": {
+  "original": 3679.369230769231,
+  "ours": 3767.625641025641
+ },
+ "per_sample": [
+  {
+   "routers": "original",
+   "policy": "fifo",
+   "transfers_per_sample": 327451.9846153846,
+   "gb_per_sample": 1095.4604889481845,
+   "s_single": 66.12161954060026,
+   "s_batch": 58.572096234118206,
+   "ms_per_token_batch": 15.91905909966877
+  },
+  {
+   "routers": "original",
+   "policy": "lru",
+   "transfers_per_sample": 289908.45,
+   "gb_per_sample": 969.8620478976001,
+   "s_single": 58.5405406994883,
+   "s_batch": 51.85659708988753,
+   "ms_per_token_batch": 14.093882357940489
+  },
+  {
+   "routers": "original",
+   "policy": "lfru",
+   "transfers_per_sample": 252335.97307692308,
+   "gb_per_sample": 844.1667830193231,
+   "s_single": 50.9536176053323,
+   "s_batch": 45.1359209679287,
+   "ms_per_token_batch": 12.267298587614787
+  },
+  {
+   "routers": "original",
+   "policy": "prob_belady",
+   "transfers_per_sample": 238260.3923076923,
+   "gb_per_sample": 797.0782225092922,
+   "s_single": 48.11136823698829,
+   "s_batch": 42.61818917792336,
+   "ms_per_token_batch": 11.58301505092854
+  },
+  {
+   "routers": "original",
+   "policy": "belady",
+   "transfers_per_sample": 162475.14615384614,
+   "gb_per_sample": 543.5456537442461,
+   "s_single": 32.808229308509425,
+   "s_batch": 29.062306363338454,
+   "ms_per_token_batch": 7.898719737149761
+  },
+  {
+   "routers": "ours",
+   "policy": "fifo",
+   "transfers_per_sample": 115402.69230769231,
+   "gb_per_sample": 386.06909006769234,
+   "s_single": 23.302997914924475,
+   "s_batch": 20.64234732753827,
+   "ms_per_token_batch": 5.478874308201946
+  },
+  {
+   "routers": "ours",
+   "policy": "lru",
+   "transfers_per_sample": 80645.15897435899,
+   "gb_per_sample": 269.79095999409236,
+   "s_single": 16.28448984896841,
+   "s_batch": 14.425186696639098,
+   "ms_per_token_batch": 3.828720810147211
+  },
+  {
+   "routers": "ours",
+   "policy": "lfru",
+   "transfers_per_sample": 66847.29358974358,
+   "gb_per_sample": 223.6314707534769,
+   "s_single": 13.49831890391959,
+   "s_batch": 11.957130501828264,
+   "ms_per_token_batch": 3.1736514295972453
+  },
+  {
+   "routers": "ours",
+   "policy": "prob_belady",
+   "transfers_per_sample": 62857.428205128206,
+   "gb_per_sample": 210.28374317686155,
+   "s_single": 12.692654643586522,
+   "s_batch": 11.243454023295511,
+   "ms_per_token_batch": 2.984228024373134
+  },
+  {
+   "routers": "ours",
+   "policy": "belady",
+   "transfers_per_sample": 41925.16410256411,
+   "gb_per_sample": 140.2567793900308,
+   "s_single": 8.465851117754173,
+   "s_batch": 7.499251376750429,
+   "ms_per_token_batch": 1.9904449356887133
+  }
+ ]
+}

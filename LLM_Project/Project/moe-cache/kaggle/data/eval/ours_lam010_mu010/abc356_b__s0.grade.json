@@ -1,0 +1,123 @@
+{
+ "verdict": "AC",
+ "all": {
+  "total": 20,
+  "passed": 20,
+  "pass_all": true
+ },
+ "private": {
+  "total": 20,
+  "passed": 20,
+  "pass_all": true
+ },
+ "public": {
+  "total": 0,
+  "passed": 0,
+  "pass_all": false
+ },
+ "first_failure": null,
+ "max_test_time": 0.38713574409484863,
+ "code": "import sys\n\ndef solve():\n    \"\"\"\n    Reads input from standard input, processes the amount of nutrients\n    received from various foods, and determines if the minimum requirement\n    for each nutrient is met.\n    \"\"\"\n    # Using sys.stdin.read().split() reads all input and splits it into words based on whitespace.\n    # This is very efficient for the given constraints (N, M <= 100).\n    try:\n        data = sys.stdin.read().split()\n    except EOFError:\n        return\n        \n    if not data:\n        return\n    \n    # Pointer to track our position in the data list\n    ptr = 0\n    \n    # The first two integers are N (number of foods) and M (number of nutrients).\n    N = int(data[ptr])\n    M = int(data[ptr + 1])\n    ptr += 2\n    \n    # The next M integers represent the required goal for each nutrient (A_i).\n    A = []\n    for _ in range(M):\n        A.append(int(data[ptr]))\n        ptr += 1\n        \n    # Array to keep track of the cumulative amount of each nutrient collected.\n    # totals[j] will store the total amount of the j-th nutrient.\n    totals = [0] * M\n    \n    # The remaining N * M integers represent the nutrients in each food item.\n    # For each food i, we read M values and add them to our running totals.\n    for _ in range(N):\n        for j in range(M):\n            totals[j] += int(data[ptr])\n            ptr += 1\n            \n    # After summing all foods, check if each total meets the requirement A_j.\n    all_met = True\n    for j in range(M):\n        if totals[j] < A[j]:\n            all_met = False\n            break\n            \n    # Print the result based on whether all nutrient goals were met.\n    if all_met:\n        print(\"Yes\")\n    else:\n        print(\"No\")\n\nif __name__ == \"__main__\":\n    solve()\n\n",
+ "tests": [
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12430620193481445
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12903308868408203
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11596155166625977
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12568116188049316
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12954139709472656
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1272280216217041
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12161540985107422
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12048172950744629
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13404130935668945
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13224530220031738
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1257307529449463
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.23634862899780273
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.23540258407592773
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13069677352905273
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.14281606674194336
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.38713574409484863
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12777280807495117
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13817310333251953
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.14782118797302246
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12510156631469727
+  }
+ ]
+}

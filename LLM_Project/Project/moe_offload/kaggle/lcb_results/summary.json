@@ -1,0 +1,23 @@
+{
+ "questions": 150,
+ "generated": 150,
+ "graded": 150,
+ "traced": 150,
+ "pass_at_1": 0.7733,
+ "fifo_miss_rate": 0.37051,
+ "by_difficulty": {
+  "easy": {
+   "n": 54,
+   "pass_at_1": 0.9815
+  },
+  "medium": {
+   "n": 53,
+   "pass_at_1": 0.8679
+  },
+  "hard": {
+   "n": 43,
+   "pass_at_1": 0.3953
+  }
+ },
+ "hours": 2.53
+}

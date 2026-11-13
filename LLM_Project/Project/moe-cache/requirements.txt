@@ -1,0 +1,12 @@
+torch>=2.6
+transformers==5.20.2
+datasets
+numpy
+scipy
+numba
+pandas
+matplotlib
+pyyaml
+pyarrow
+pytest
+huggingface_hub

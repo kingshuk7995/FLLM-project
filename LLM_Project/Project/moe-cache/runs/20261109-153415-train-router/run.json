@@ -1,0 +1,41 @@
+{
+ "run_id": "20261109-153415-train-router",
+ "argv": [
+  "E:\\FLLM\\Project\\moe-cache\\moecache\\train\\train_router.py",
+  "--config",
+  "C:/Users/shubh/AppData/Local/Temp/claude/619567dcf24fba3b/5b607f98-5e63-40b9-8543-8a5aeb22d18b/scratchpad/r1.yaml"
+ ],
+ "git": "af4efff064a368fb85d1301508b9ab86c88714e0",
+ "config": {
+  "method": "ours",
+  "lam": 0.1,
+  "mu": 0.1,
+  "nu": 0.1,
+  "r0": 3,
+  "delta": 0.1,
+  "c": 8,
+  "gamma": 0.8,
+  "lr": 0.0001,
+  "steps": 2,
+  "accumulate": 1,
+  "warmup": 1,
+  "rounds": 2,
+  "window": 32,
+  "deployed_policy": "prob_belady",
+  "capacity": 29,
+  "layer_weights": "E:/FLLM/Project/moe-cache/kaggle/data/layer_weights.json",
+  "token_gating": true,
+  "rank_gating": true,
+  "anchor": "output",
+  "refit_traces": 2,
+  "refit_epochs": 1,
+  "dev_traces": 1,
+  "seed": 0,
+  "train": "E:/FLLM/Project/moe-cache/kaggle/data/traces/train",
+  "dev": "E:/FLLM/Project/moe-cache/kaggle/data/traces/dev",
+  "predictor": "E:/FLLM/Project/moe-cache/kaggle/data/predictor.pt",
+  "out": "C:/Users/shubh/AppData/Local/Temp/claude/619567dcf24fba3b/5b607f98-5e63-40b9-8543-8a5aeb22d18b/scratchpad/resume_router",
+  "deadline_h": 1.0
+ },
+ "started": 1794218655.2300549
+}

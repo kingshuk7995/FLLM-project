@@ -1,0 +1,26 @@
+[
+ {
+  "n": 10,
+  "output_kl": 7.687578118995414e-05,
+  "transfers_prob": 228961.7,
+  "belady_misses": 155589.4,
+  "lru_misses": 279827.1,
+  "gap": 73372.3,
+  "miss_rate_prob": 0.2765077628350047,
+  "usage_entropy": 4.213652093451462,
+  "step": 0,
+  "round": 0
+ },
+ {
+  "n": 10,
+  "output_kl": 0.013710500031825907,
+  "transfers_prob": 75455.1,
+  "belady_misses": 50330.3,
+  "lru_misses": 99194.5,
+  "gap": 25124.8,
+  "miss_rate_prob": 0.09112406527157846,
+  "usage_entropy": 3.5493226166063665,
+  "step": 133,
+  "round": 1
+ }
+]

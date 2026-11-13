@@ -1,0 +1,672 @@
+<title>Expert Cache Replay</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column; the replay is a two-panel instrument (original | trained), results follow as figures. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --ink: #111722; --ink-2: #4a5462; --ink-3: #737d8b; --line: #dde2e9;
+  --orig: #2a78d6; --ours: #eb6834; --mu0: #1baf7a;
+  --hit: #0ca30c; --miss: #d03b3b; --resident: #c3cddb; --empty: #eceff3; --focus: #2a78d6;
+  --font-display: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111317; --surface: #1a1d22; --ink: #eef0f3; --ink-2: #b9c0ca; --ink-3: #8b939e; --line: #2d323a;
+    --orig: #3987e5; --ours: #d95926; --mu0: #199e70; --resident: #3b4554; --empty: #23272e; --focus: #6da7ec;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111317; --surface: #1a1d22; --ink: #eef0f3; --ink-2: #b9c0ca; --ink-3: #8b939e; --line: #2d323a;
+  --orig: #3987e5; --ours: #d95926; --mu0: #199e70; --resident: #3b4554; --empty: #23272e; --focus: #6da7ec;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font: 15px/1.6 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 56px;
+}
+main { max-width: 1080px; margin: 0 auto; display: grid; gap: 48px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(28px, 4.2vw, 40px); letter-spacing: -0.01em; }
+h2 { font-size: 24px; }
+h3 { font-size: 16px; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font: 500 12px/1.4 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.lede { color: var(--ink-2); font-size: 17px; }
+.stack { display: grid; gap: 12px; }
+section { display: grid; gap: 20px; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-3); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 2px; }
+.fact b { font: 600 26px/1.2 var(--font-display); }
+.fact > span { color: var(--ink-2); font-size: 13px; }
+
+/* replay instrument */
+.instrument { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 18px; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.control { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+select, button { font: 500 13px/1 var(--font-body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; }
+button { cursor: pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: transparent; padding: 7px 12px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+#play { min-width: 76px; }
+.scrub { display: flex; align-items: center; gap: 12px; }
+.scrub input { flex: 1; min-width: 0; accent-color: var(--orig); }
+.scrub output { font: 500 13px var(--font-mono); color: var(--ink-2); white-space: nowrap; }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.panel { display: grid; gap: 10px; min-width: 0; }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.panel-head h3 { display: flex; align-items: center; gap: 8px; }
+.chip { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
+.phase { font: 500 12px var(--font-mono); color: var(--ink-3); }
+.grid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; max-width: 100%; }
+.cell { aspect-ratio: 1; border-radius: 2px; background: var(--empty); }
+.cell.res { background: var(--resident); }
+.cell.hit { background: var(--hit); }
+.cell.miss { background: var(--miss); }
+.cell.evict { background: transparent; box-shadow: inset 0 0 0 1.5px var(--miss); }
+.counters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.counter { display: grid; gap: 0; }
+.counter b { font: 500 18px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; }
+.counter span { font-size: 12px; color: var(--ink-3); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+
+/* figures */
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; display: grid; gap: 12px; min-width: 0; }
+figcaption { display: grid; gap: 4px; }
+figcaption p { color: var(--ink-2); font-size: 14px; }
+.chart { width: 100%; overflow-x: auto; }
+.chart svg { display: block; width: 100%; height: auto; min-width: 520px; }
+svg text { fill: var(--ink-2); font: 12px var(--font-body); }
+svg .axis text { fill: var(--ink-3); font: 11px var(--font-mono); }
+svg .grid-line { stroke: var(--line); stroke-width: 1; }
+svg .label-strong { fill: var(--ink); font-weight: 500; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { font-weight: 500; color: var(--ink-3); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+td.num, th.num { text-align: right; }
+.table-wrap { overflow-x: auto; }
+.ok { color: var(--hit); font-weight: 600; }
+.bad { color: var(--miss); font-weight: 600; }
+.tooltip { position: fixed; pointer-events: none; background: var(--ink); color: var(--surface); font: 12px/1.45 var(--font-body);
+  padding: 7px 9px; border-radius: 6px; z-index: 20; max-width: 260px; }
+footer { color: var(--ink-3); font-size: 13px; display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 20px; }
+code { font: 13px var(--font-mono); }
+a { color: var(--focus); }
+.sources { color: var(--ink-3); font-size: 12px; max-width: none; overflow-wrap: anywhere; }
+.sources a, .ledger a { font-family: var(--font-mono); }
+.fact .src { font-size: 11px; color: var(--ink-3); overflow-wrap: anywhere; }
+.sv { text-decoration: underline dotted var(--ink-3); text-underline-offset: 3px; cursor: help; }
+details summary { cursor: pointer; color: var(--ink-2); font-weight: 500; }
+.ledger td { font-size: 13px; vertical-align: top; }
+.ledger td:nth-child(2), .ledger td:nth-child(3) { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<main>
+  <header class="stack">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>Expert Cache Replay</h1>
+    <p class="lede" id="lede"></p>
+    <p class="muted">Every number on this page is read from a saved output in the repository. Hover a number to see
+      the file and key it came from; each figure lists its source files, and <a href="#sources-h">the table at the
+      bottom</a> lists every value with its file and line.</p>
+  </header>
+
+  <div class="facts" id="facts"></div>
+
+  <section aria-labelledby="replay-h">
+    <div class="stack">
+      <h2 id="replay-h">Replay one answer</h2>
+      <p class="muted" id="replay-intro"></p>
+      <p class="sources" id="src-replay"></p>
+    </div>
+    <div class="instrument">
+      <div class="controls">
+        <label class="control" for="layer">Layer <select id="layer"></select></label>
+        <div class="control"><span id="policy-label">Eviction</span>
+          <div class="seg" role="group" aria-labelledby="policy-label" id="policy">
+            <button type="button" data-policy="fifo" aria-pressed="false">FIFO</button>
+            <button type="button" data-policy="lru" aria-pressed="true">LRU</button>
+            <button type="button" data-policy="belady" aria-pressed="false">Belady (optimal)</button>
+          </div>
+        </div>
+        <button type="button" id="play">Play</button>
+        <label class="control" for="speed">Speed <select id="speed">
+          <option value="8">slow</option><option value="40" selected>normal</option><option value="200">fast</option>
+        </select></label>
+      </div>
+      <div class="scrub">
+        <input type="range" id="token" min="0" value="0" aria-label="Generated token">
+        <output id="token-out" for="token"></output>
+      </div>
+      <div class="panels" id="panels"></div>
+      <div class="legend" aria-label="Cell colors">
+        <span><i style="background:var(--hit)"></i>needed, already on GPU</span>
+        <span><i style="background:var(--miss)"></i>needed, copied in now</span>
+        <span><i style="box-shadow:inset 0 0 0 1.5px var(--miss)"></i>evicted to make room</span>
+        <span><i style="background:var(--resident)"></i>on GPU, not needed</span>
+        <span><i style="background:var(--empty)"></i>in host memory</span>
+      </div>
+      <figure style="border:0;padding:0">
+        <figcaption><h3>Copies so far on this layer</h3></figcaption>
+        <div class="chart" id="cum-chart"></div>
+      </figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="totals-h">
+    <div class="stack">
+      <h2 id="totals-h">The whole answer, all 30 layers</h2>
+      <p class="muted" id="totals-intro"></p>
+    </div>
+    <div class="table-wrap"><table id="totals"></table></div>
+    <p class="sources" id="src-totals"></p>
+  </section>
+
+  <section aria-labelledby="results-h">
+    <div class="stack">
+      <h2 id="results-h">Results</h2>
+      <p class="muted">The replay above is one answer. These are the measured results across problems.</p>
+    </div>
+    <figure>
+      <figcaption>
+        <h3>Expert copies per answer, 65 problems</h3>
+        <p id="final-caption"></p>
+      </figcaption>
+      <div class="legend"><span><i style="background:var(--orig)"></i>original routers</span><span><i style="background:var(--ours)"></i>trained routers</span></div>
+      <div class="chart" id="bar-chart"></div>
+      <p class="sources" id="src-bars"></p>
+    </figure>
+    <div class="two">
+      <figure>
+        <figcaption><h3>Quality: pass@1</h3><p id="quality-caption"></p></figcaption>
+        <div class="table-wrap"><table id="quality"></table></div>
+        <p class="sources" id="src-quality"></p>
+      </figure>
+      <figure>
+        <figcaption><h3>Copy time on a real GPU</h3><p id="copy-caption"></p></figcaption>
+        <div class="table-wrap"><table id="copy"></table></div>
+        <p class="sources" id="src-copy"></p>
+      </figure>
+    </div>
+    <figure>
+      <figcaption>
+        <h3>Does the predictability term help? Copies vs output KL</h3>
+        <p id="ablation-caption"></p>
+      </figcaption>
+      <div class="legend"><span><i style="background:var(--orig)"></i>original routing</span><span><i style="background:var(--mu0)"></i>trained without L_pred (μ = 0)</span><span><i style="background:var(--ours)"></i>trained with L_pred (μ &gt; 0)</span></div>
+      <div class="chart" id="scatter-chart"></div>
+      <p class="sources" id="src-scatter"></p>
+    </figure>
+  </section>
+
+  <section aria-labelledby="sources-h">
+    <div class="stack">
+      <h2 id="sources-h">Where the numbers come from</h2>
+      <p class="muted">Each value shown above, the file it was read from (paths relative to the
+        <code>Project/</code> folder; links open the file) and the key inside it. Computed values give their formula;
+        their inputs are listed as their own rows. The list is generated by <code>reports/build_reports.py</code>,
+        which also writes <code>WRITEUP.md</code> from the same values.</p>
+    </div>
+    <details>
+      <summary id="ledger-summary"></summary>
+      <div class="table-wrap"><table class="ledger" id="ledger"></table></div>
+    </details>
+  </section>
+
+  <footer>
+    <div>Data: expert routes recorded from both models' generations, bundled into <code>demo/demo_data.js</code> by
+      <code>python moe-cache/tools/export_demo_data.py</code>; every other number in <code>demo/demo_facts.js</code>,
+      written by <code>python reports/build_reports.py</code> from the saved run outputs (run it with
+      <code>--check</code> to confirm both reports are in sync with them).</div>
+  </footer>
+</main>
+<div class="tooltip" id="tip" hidden></div>
+
+<script src="demo_data.js"></script>
+<script src="demo_facts.js"></script>
+<script>
+"use strict";
+/* demo_data.js (moe-cache/tools/export_demo_data.py): the recorded routes of one answer, for the replay.
+   demo_facts.js (reports/build_reports.py): every other number, each with the file and line it was read from. */
+const D = window.DEMO_DATA;
+const L = D.layers, K = D.k, E = D.experts, CAP = D.slots;
+const ROUTERS = [
+  { key: "original", name: "Original routers", color: "var(--orig)" },
+  { key: "ours", name: "Trained routers", color: "var(--ours)" },
+];
+const POLICY_NAMES = { fifo: "FIFO", lru: "LRU", lfru: "LFRU", prob_belady: "ProbBelady", belady: "Belady (optimal)" };
+const fmt = (x, d = 0) => x.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
+const $ = (id) => document.getElementById(id);
+
+/* ---------- provenance ---------- */
+const FX = window.DEMO_FACTS;
+const usedFacts = new Map();
+let bucket = null; // ids read while drawing the current figure
+function fact(id) {
+  const f = FX[id];
+  if (!f) throw new Error("demo_facts.js has no fact " + id);
+  usedFacts.set(id, f);
+  if (bucket) bucket.add(id);
+  for (const i of f.inputs || []) fact(i); // a computed value brings its inputs along
+  return f;
+}
+const val = (id) => fact(id).value;
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const where = (f) => (f.formula ? `computed: ${f.formula}` : `${f.file}${f.line ? ", line " + f.line : ""}: ${f.key}`);
+const fileHref = (file, line) => "../" + file + (line ? "#L" + line : "");
+/* a number as shown on the page, with its source on hover */
+function sv(id, shown) {
+  const f = fact(id);
+  return `<span class="sv" title="${esc(where(f))}">${esc(shown ?? f.text)}</span>`;
+}
+function collect(fn) {
+  const prev = bucket;
+  bucket = new Set();
+  try { return [fn(), bucket]; } finally { bucket = prev; }
+}
+function sourcesHTML(ids) {
+  const byFile = new Map();
+  for (const id of ids) {
+    const f = FX[id];
+    if (f.formula) continue;
+    if (!byFile.has(f.file)) byFile.set(f.file, new Set());
+    if (f.line) byFile.get(f.file).add(f.line);
+  }
+  return "Source: " + [...byFile].map(([file, lines]) => {
+    const ls = [...lines].sort((a, b) => a - b);
+    return `<a href="${fileHref(file)}">${esc(file)}</a>`
+      + (ls.length ? ` (line${ls.length > 1 ? "s" : ""} ${ls.map((l) => `<a href="${fileHref(file, l)}">${l}</a>`).join(", ")})` : "");
+  }).join("; ");
+}
+function withSources(srcId, fn) { const [, ids] = collect(fn); $(srcId).innerHTML = sourcesHTML(ids); }
+
+function decode(s) {
+  const bin = atob(s), a = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return a;
+}
+const R = {};
+for (const { key } of ROUTERS) {
+  const t = D.traces[key];
+  const routes = decode(t.routes);
+  for (let i = 0; i < routes.length; i += K) routes.subarray(i, i + K).sort(); // canonical ascending order, as in the simulator
+  R[key] = { T: t.tokens, routes, phases: decode(t.phases), ref: t.reference, think: t.think_tokens };
+}
+const TMAX = Math.max(...ROUTERS.map((r) => R[r.key].T));
+
+/* One layer of one answer through a 29-slot cache; the same rules as moecache.sim.cache._sim_core. */
+function simLayer(r, l, policy, record) {
+  const T = r.T, rt = r.routes, NEVER = 1e9, bel = policy === "belady";
+  let nextAfter = null;
+  if (bel) {
+    nextAfter = new Int32Array(T * K);
+    const nxt = new Int32Array(E).fill(NEVER);
+    for (let t = T - 1; t >= 0; t--) {
+      const b = (t * L + l) * K;
+      for (let i = 0; i < K; i++) nextAfter[t * K + i] = nxt[rt[b + i]];
+      for (let i = 0; i < K; i++) nxt[rt[b + i]] = t;
+    }
+  }
+  const pos = new Int16Array(E).fill(-1), res = new Int16Array(CAP);
+  const ins = new Float64Array(E), last = new Float64Array(E), nu = new Float64Array(E).fill(NEVER);
+  const stamp = new Int32Array(E);
+  let n = 0, tick = 1, total = 0;
+  const out = record ? { cum: new Int32Array(T), miss: new Uint8Array(T * K), evict: new Int16Array(T * K).fill(-1),
+    resident: new Uint8Array(T * E) } : null;
+  for (let t = 0; t < T; t++) {
+    const b = (t * L + l) * K;
+    for (let i = 0; i < K; i++) stamp[rt[b + i]] = t + 1; // this token's experts cannot be evicted
+    for (let i = 0; i < K; i++) { const e = rt[b + i]; if (pos[e] >= 0) { tick++; last[e] = tick; } }
+    if (bel) for (let i = 0; i < K; i++) { const e = rt[b + i]; if (pos[e] >= 0) nu[e] = nextAfter[t * K + i]; }
+    let ev = 0;
+    for (let i = 0; i < K; i++) {
+      const e = rt[b + i];
+      if (pos[e] >= 0) continue;
+      total++;
+      if (out) out.miss[t * K + i] = 1;
+      if (n >= CAP) {
+        let best = -1, ka = 0, kb = 0;
+        for (let j = 0; j < n; j++) {
+          const x = res[j];
+          if (stamp[x] === t + 1) continue;
+          let a, bb;
+          if (policy === "fifo") { a = 0; bb = ins[x]; }
+          else if (policy === "lru") { a = 0; bb = last[x]; }
+          else { a = -nu[x]; bb = x; } // furthest next use first; ties: lowest id
+          if (best < 0 || a < ka || (a === ka && bb < kb)) { best = x; ka = a; kb = bb; }
+        }
+        const j = pos[best];
+        n--; res[j] = res[n]; pos[res[j]] = j; pos[best] = -1;
+        if (out) out.evict[t * K + ev++] = best;
+      }
+      pos[e] = n; res[n] = e; n++;
+      tick++; ins[e] = tick; last[e] = tick;
+      if (bel) nu[e] = nextAfter[t * K + i];
+    }
+    if (out) { out.cum[t] = total; for (let j = 0; j < n; j++) out.resident[t * E + res[j]] = 1; }
+  }
+  return out ? Object.assign(out, { total }) : total;
+}
+
+/* ---------- header and headline facts ---------- */
+const tr = (routers, policy) => val(`final.tr.${routers}.${policy}`);
+$("eyebrow").innerHTML = `Gemma 4 26B-A4B · LiveCodeBench v6 · ${sv("loader.vram")} GPU`;
+$("lede").innerHTML = `Gemma 4 26B-A4B picks ${sv("model.topk")} of ${sv("model.experts")} experts per layer for every token, `
+  + `but an ${sv("loader.vram")} GPU holds only ${sv("model.slots")} of them per layer. Every expert it picks that is not `
+  + `already on the GPU has to be copied in from host memory. This page replays one real answer through that cache, once `
+  + `with the original routers and once with our trained routers, using the expert choices recorded from both models.`;
+$("facts").innerHTML = [
+  () => [`${sv("model.slots")} of ${sv("model.experts")}`, `experts per layer fit on the GPU (${sv("model.cache_share")})`],
+  () => [sv("final.reduction"), `fewer expert copies per answer (original + LRU vs trained + ProbBelady, ${sv("final.n_problems")} problems)`],
+  () => [`${sv("final.pass.diff")} pts`, `pass@1, ${sv("final.pass.original")} → ${sv("final.pass.ours")} `
+    + `(95% CI ${sv("final.pass.lo")} to ${sv("final.pass.hi")})`],
+].map((tile) => {
+  const [[b, s], ids] = collect(tile);
+  return `<div class="fact"><b class="num">${b}</b><span>${s}</span><span class="src">${sourcesHTML(ids)}</span></div>`;
+}).join("");
+
+const P = D.problem;
+$("replay-intro").textContent = `LiveCodeBench problem ${P.id} (${P.difficulty}), sample ${P.sample}. Both models solved it, `
+  + `each in about ${fmt(R.original.T)} generated tokens (${fmt(R.original.think)} of them thinking). `
+  + `Pick a layer and an eviction rule, then play or drag through the answer. Each square is one of the layer's ${E} experts.`;
+const origTrace = `moe-cache/kaggle/data/traces/eval/${P.id}__s${P.sample}.npz`;
+$("src-replay").innerHTML = `Routes: original routers from <a href="${fileHref(origTrace)}">${origTrace}</a> (Kaggle trace, `
+  + `in the <code>traces_eval</code> checkpoint archive: <code>python checkpoints.py fetch --only traces_eval</code>); `
+  + `trained routers from the local Ollama evaluation's trace of the same problem and seed (kept outside the repository, `
+  + `in <code>$MOECACHE_WORK/traces/eval</code>). Both are bundled into <a href="demo_data.js">demo/demo_data.js</a> by `
+  + `<a href="${fileHref("moe-cache/tools/export_demo_data.py")}">moe-cache/tools/export_demo_data.py</a>.`;
+
+/* ---------- replay ---------- */
+const state = { layer: 15, policy: "lru", t: 0, playing: false };
+const cache = new Map();
+function sims() {
+  const key = state.layer + ":" + state.policy;
+  if (!cache.has(key)) cache.set(key, Object.fromEntries(ROUTERS.map((r) => [r.key, simLayer(R[r.key], state.layer, state.policy, true)])));
+  return cache.get(key);
+}
+for (let l = 0; l < L; l++) $("layer").add(new Option(String(l), String(l), l === state.layer, l === state.layer));
+const tokenInput = $("token");
+tokenInput.max = String(TMAX - 1);
+
+const panels = {};
+$("panels").innerHTML = ROUTERS.map((r) => `
+  <div class="panel" id="panel-${r.key}">
+    <div class="panel-head"><h3><span class="chip" style="background:${r.color}"></span>${r.name}</h3><span class="phase" id="phase-${r.key}"></span></div>
+    <div class="grid" id="grid-${r.key}" role="img" aria-label="${r.name}: the 128 experts of the selected layer"></div>
+    <div class="counters">
+      <div class="counter"><b id="now-${r.key}">–</b><span>copied in at this token</span></div>
+      <div class="counter"><b id="cum-${r.key}">–</b><span>copies so far, this layer</span></div>
+      <div class="counter"><b id="all-${r.key}">–</b><span>whole answer, this layer</span></div>
+    </div>
+  </div>`).join("");
+for (const r of ROUTERS) {
+  const g = $("grid-" + r.key), cells = [];
+  for (let e = 0; e < E; e++) { const c = document.createElement("div"); c.className = "cell"; g.appendChild(c); cells.push(c); }
+  panels[r.key] = cells;
+}
+
+function renderReplay() {
+  const S = sims(), t = state.t;
+  tokenInput.value = String(t);
+  $("token-out").textContent = `token ${fmt(t + 1)} of ${fmt(TMAX)}`;
+  for (const r of ROUTERS) {
+    const s = S[r.key], T = R[r.key].T, tt = Math.min(t, T - 1), cells = panels[r.key];
+    const rt = R[r.key].routes, b = (tt * L + state.layer) * K;
+    const cls = new Array(E).fill("cell");
+    for (let e = 0; e < E; e++) if (s.resident[tt * E + e]) cls[e] = "cell res";
+    for (let i = 0; i < K; i++) { const ev = s.evict[tt * K + i]; if (ev >= 0) cls[ev] = "cell evict"; }
+    let now = 0;
+    for (let i = 0; i < K; i++) { const e = rt[b + i], m = s.miss[tt * K + i]; now += m; cls[e] = m ? "cell miss" : "cell hit"; }
+    for (let e = 0; e < E; e++) if (cells[e].className !== cls[e]) cells[e].className = cls[e];
+    $("now-" + r.key).textContent = `${now} of ${K}`;
+    $("cum-" + r.key).textContent = fmt(s.cum[tt]);
+    $("all-" + r.key).textContent = fmt(s.total);
+    $("phase-" + r.key).textContent = t >= T ? "answer finished" : (R[r.key].phases[tt] === 84 ? "thinking" : "writing the answer");
+  }
+  drawCum();
+}
+
+/* cumulative copies on this layer: two lines and a cursor */
+const CW = 720, CH = 220, CM = { l: 56, r: 16, t: 12, b: 30 };
+function niceMax(v) { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p / 2) * 2 * p; }
+function drawCum() {
+  const S = sims();
+  const ymax = niceMax(Math.max(...ROUTERS.map((r) => S[r.key].total)));
+  const x = (t) => CM.l + (t / (TMAX - 1)) * (CW - CM.l - CM.r);
+  const y = (v) => CH - CM.b - (v / ymax) * (CH - CM.t - CM.b);
+  let svg = `<svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="Cumulative expert copies on layer ${state.layer}">`;
+  svg += `<g class="axis">`;
+  for (let i = 0; i <= 4; i++) {
+    const v = (ymax / 4) * i;
+    svg += `<line class="grid-line" x1="${CM.l}" x2="${CW - CM.r}" y1="${y(v)}" y2="${y(v)}"/>`;
+    svg += `<text x="${CM.l - 8}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  }
+  for (const t of [0, 1000, 2000, 3000]) svg += `<text x="${x(t)}" y="${CH - 10}" text-anchor="middle">${fmt(t)}</text>`;
+  svg += `</g>`;
+  const think = R.original.think;
+  svg += `<line x1="${x(think)}" x2="${x(think)}" y1="${CM.t}" y2="${CH - CM.b}" stroke="var(--line)" stroke-dasharray="3 3"/>`;
+  svg += `<text x="${x(think) - 6}" y="${CM.t + 12}" text-anchor="end">thinking ends</text>`;
+  for (const r of ROUTERS) {
+    const c = S[r.key].cum, T = R[r.key].T;
+    let d = "";
+    for (let t = 0; t < T; t += 3) d += (t ? "L" : "M") + x(t).toFixed(1) + " " + y(c[t]).toFixed(1);
+    d += "L" + x(T - 1).toFixed(1) + " " + y(c[T - 1]).toFixed(1);
+    svg += `<path d="${d}" fill="none" stroke="${r.color}" stroke-width="2" stroke-linejoin="round"/>`;
+    const tt = Math.min(state.t, T - 1);
+    svg += `<circle cx="${x(tt)}" cy="${y(c[tt])}" r="4.5" fill="${r.color}" stroke="var(--surface)" stroke-width="2"/>`;
+  }
+  svg += `<line x1="${x(state.t)}" x2="${x(state.t)}" y1="${CM.t}" y2="${CH - CM.b}" stroke="var(--ink-3)" stroke-width="1"/>`;
+  svg += `<rect id="cum-hit" x="${CM.l}" y="${CM.t}" width="${CW - CM.l - CM.r}" height="${CH - CM.t - CM.b}" fill="transparent"/>`;
+  svg += `</svg>`;
+  $("cum-chart").innerHTML = svg;
+  const hit = $("cum-hit"), svgEl = $("cum-chart").firstChild;
+  const tokenAt = (ev) => {
+    const box = svgEl.getBoundingClientRect(), px = ((ev.clientX - box.left) / box.width) * CW;
+    return Math.max(0, Math.min(TMAX - 1, Math.round(((px - CM.l) / (CW - CM.l - CM.r)) * (TMAX - 1))));
+  };
+  hit.addEventListener("mousemove", (ev) => {
+    const t = tokenAt(ev);
+    showTip(ev, `<b>token ${fmt(t + 1)}</b><br>` + ROUTERS.map((r) => `${r.name}: ${fmt(S[r.key].cum[Math.min(t, R[r.key].T - 1)])} copies`).join("<br>"));
+  });
+  hit.addEventListener("mouseleave", hideTip);
+  hit.addEventListener("click", (ev) => { state.t = tokenAt(ev); renderReplay(); });
+}
+
+$("layer").addEventListener("change", (e) => { state.layer = +e.target.value; renderReplay(); });
+for (const btn of $("policy").querySelectorAll("button")) {
+  btn.addEventListener("click", () => {
+    state.policy = btn.dataset.policy;
+    for (const b of $("policy").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b === btn));
+    renderReplay();
+  });
+}
+tokenInput.addEventListener("input", () => { state.t = +tokenInput.value; renderReplay(); });
+let lastFrame = 0, carry = 0;
+function frame(ts) {
+  if (!state.playing) return;
+  const dt = lastFrame ? (ts - lastFrame) / 1000 : 0;
+  lastFrame = ts;
+  carry += dt * +$("speed").value;
+  const step = Math.floor(carry);
+  carry -= step;
+  if (step) {
+    state.t = Math.min(TMAX - 1, state.t + step);
+    renderReplay();
+    if (state.t >= TMAX - 1) { setPlaying(false); return; }
+  }
+  requestAnimationFrame(frame);
+}
+function setPlaying(on) {
+  state.playing = on;
+  $("play").textContent = on ? "Pause" : "Play";
+  if (on) { if (state.t >= TMAX - 1) state.t = 0; lastFrame = 0; carry = 0; requestAnimationFrame(frame); }
+}
+$("play").addEventListener("click", () => setPlaying(!state.playing));
+
+/* ---------- whole-answer totals, checked against the Python simulator ---------- */
+function renderTotals() {
+  const rows = ["fifo", "lru", "belady"].map((p) => {
+    const tot = {};
+    for (const r of ROUTERS) { let s = 0; for (let l = 0; l < L; l++) s += simLayer(R[r.key], l, p, false); tot[r.key] = s; }
+    const ok = ROUTERS.every((r) => tot[r.key] === R[r.key].ref[p]);
+    return `<tr><td>${POLICY_NAMES[p]}</td><td class="num">${fmt(tot.original)}</td><td class="num">${fmt(tot.ours)}</td>`
+      + `<td class="num">${(tot.original / tot.ours).toFixed(2)}×</td>`
+      + `<td>${ok ? '<span class="ok">✓ matches</span>' : '<span class="bad">differs</span>'}</td></tr>`;
+  });
+  $("totals").innerHTML = `<thead><tr><th>Eviction</th><th class="num">Original routers</th><th class="num">Trained routers</th>`
+    + `<th class="num">Ratio</th><th>Python simulator</th></tr></thead><tbody>${rows.join("")}</tbody>`;
+}
+$("totals-intro").textContent = `Computed in your browser by the same rules as the project's cache simulator `
+  + `(moecache.sim.cache.simulate, empty cache at the first generated token, ${CAP} slots per layer). `
+  + `The last column checks each count against the Python simulator's output for these traces.`;
+$("src-totals").innerHTML = `Reference counts: <code>traces.*.reference</code> in <a href="demo_data.js">demo/demo_data.js</a>, `
+  + `computed with <a href="${fileHref("moe-cache/moecache/sim/cache.py")}">moe-cache/moecache/sim/cache.py</a> by `
+  + `<a href="${fileHref("moe-cache/tools/export_demo_data.py")}">moe-cache/tools/export_demo_data.py</a>.`;
+
+/* ---------- results figures ---------- */
+function showTip(ev, html) {
+  const tip = $("tip");
+  tip.innerHTML = html; tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = ev.clientX + 14, top = ev.clientY + 14;
+  if (left + w > window.innerWidth - 8) left = ev.clientX - w - 14;
+  if (top + h > window.innerHeight - 8) top = ev.clientY - h - 14;
+  tip.style.left = left + "px"; tip.style.top = top + "px";
+}
+function hideTip() { $("tip").hidden = true; }
+function bindTips(container) {
+  for (const el of container.querySelectorAll("[data-tip]")) {
+    el.addEventListener("mousemove", (ev) => showTip(ev, el.dataset.tip));
+    el.addEventListener("mouseleave", hideTip);
+  }
+}
+
+function drawBars() {
+  const policies = ["fifo", "lru", "lfru", "prob_belady", "belady"];
+  const W = 760, rowH = 46, M = { l: 132, r: 92, t: 8, b: 28 }, H = M.t + M.b + rowH * policies.length;
+  const vmax = 350000, x = (v) => M.l + (v / vmax) * (W - M.l - M.r);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Expert copies per answer by eviction rule and router set">`;
+  s += `<g class="axis">`;
+  for (let v = 0; v <= vmax; v += 50000) {
+    s += `<line class="grid-line" x1="${x(v)}" x2="${x(v)}" y1="${M.t}" y2="${H - M.b}"/>`;
+    s += `<text x="${x(v)}" y="${H - 8}" text-anchor="middle">${v / 1000}k</text>`;
+  }
+  s += `</g>`;
+  policies.forEach((p, i) => {
+    const y0 = M.t + i * rowH + 6;
+    s += `<text x="${M.l - 10}" y="${y0 + 19}" text-anchor="end" class="label-strong">${POLICY_NAMES[p]}</text>`;
+    ROUTERS.forEach((r, j) => {
+      const ft = fact(`final.tr.${r.key}.${p}`), fm = fact(`final.miss.${r.key}.${p}`);
+      const v = ft.value, y = y0 + j * 16, w = x(v) - M.l;
+      const tip = `<b>${r.name}, ${POLICY_NAMES[p]}</b><br>${fmt(v)} copies per answer<br>${fm.text} miss rate`
+        + `<br><span style="opacity:.75">${esc(ft.file)}, line ${ft.line}</span>`;
+      s += `<path data-tip="${tip.replace(/"/g, "&quot;")}" d="M${M.l} ${y}h${w - 4}a4 4 0 0 1 4 4v6a4 4 0 0 1 -4 4h${-(w - 4)}z" fill="${r.color}"/>`;
+      s += `<text x="${x(v) + 6}" y="${y + 11}" class="num">${fmt(v / 1000, 0)}k</text>`;
+    });
+  });
+  s += `</svg>`;
+  $("bar-chart").innerHTML = s;
+  bindTips($("bar-chart"));
+  $("final-caption").innerHTML = `Mean per generated answer over ${sv("final.n_problems")} LiveCodeBench problems `
+    + `(original: ${sv("final.samples.original")} answers, trained: ${sv("final.samples.ours")}), ${sv("model.slots")} slots per layer. `
+    + `ProbBelady uses the learned lookahead predictor and is what the trained routers were trained for; Belady knows the future and is the best any eviction rule can do. `
+    + `The trained routers with plain LRU already need fewer copies than the original routers with optimal eviction.`;
+}
+
+function drawQuality() {
+  const rows = ["easy", "medium", "hard"].map((d) => `<tr><td>${d}</td><td class="num">${sv(`final.problems.${d}`)}</td>`
+    + `<td class="num">${sv(`final.pass.${d}.original`)}</td><td class="num">${sv(`final.pass.${d}.ours`)}</td></tr>`);
+  rows.push(`<tr><td><b>all</b></td><td class="num">${sv("final.n_problems")}</td><td class="num"><b>${sv("final.pass.original")}</b></td>`
+    + `<td class="num"><b>${sv("final.pass.ours")}</b></td></tr>`);
+  $("quality").innerHTML = `<thead><tr><th>Difficulty</th><th class="num">Problems</th><th class="num">Original</th><th class="num">Trained</th></tr></thead><tbody>${rows.join("")}</tbody>`;
+  $("quality-caption").innerHTML = `Paired difference ${sv("final.pass.diff")} points (95% CI ${sv("final.pass.lo")} to ${sv("final.pass.hi")}), `
+    + `so the trained routers are not quality-equivalent within the ±${sv("stats.margin")}-point equivalence margin. The loss is on hard problems.`;
+}
+
+function drawCopy() {
+  const rows = [["original", "lru"], ["original", "belady"], ["ours", "prob_belady"]].map(([rk, p]) => {
+    const r = ROUTERS.find((q) => q.key === rk);
+    return `<tr><td><span class="chip" style="background:${r.color}"></span> ${r.name}, ${POLICY_NAMES[p]}</td>`
+      + `<td class="num">${sv(`copy.gb.${rk}.${p}`)}</td><td class="num">${sv(`copy.s.${rk}.${p}`)}</td></tr>`;
+  });
+  $("copy").innerHTML = `<thead><tr><th>Configuration</th><th class="num">Copied</th><th class="num">Copy time</th></tr></thead><tbody>${rows.join("")}</tbody>`;
+  $("copy-caption").innerHTML = `One expert is ${sv("model.expert_mib")} (Q4_0). Measured on an ${sv("copy.gpu_name")} `
+    + `(${sv("copy.pcie")}): ${sv("copy.us")} per expert from pinned memory. Copy time per answer only; a real runtime overlaps copies with compute.`;
+}
+
+function drawScatter() {
+  const pts = [
+    { k: "original", fam: "orig", label: "original routing" },
+    { k: "mu0_133", fam: "mu0", label: "μ = 0 (steps 133 and 266)", group: ["mu0_133", "mu0_266"] },
+    { k: "mu0_lam03_s1_133", fam: "mu0", label: "μ = 0, λ = 0.3 (2 seeds)", group: ["mu0_lam03_133", "mu0_lam03_s1_133"] },
+    { k: "mu01_s1_133", fam: "ours", label: "μ = 0.1, step 133" },
+    { k: "ours_400", fam: "ours", label: "μ = 0.1, step 400 (main run)" },
+    { k: "mu03_133", fam: "ours", label: "μ = 0.3, step 133" },
+  ];
+  const dev = (k) => ({ output_kl: val(`dev.${k}.output_kl`), transfers_prob: val(`dev.${k}.transfers_prob`), gap_share: val(`dev.${k}.gap_share`) });
+  const color = { orig: "var(--orig)", mu0: "var(--mu0)", ours: "var(--ours)" };
+  const W = 760, H = 340, M = { l: 64, r: 200, t: 16, b: 44 };
+  const xmax = 0.03, ymax = 250000;
+  const x = (v) => M.l + (v / xmax) * (W - M.l - M.r), y = (v) => H - M.b - (v / ymax) * (H - M.t - M.b);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Expert copies per trace against output KL for every trained router">`;
+  s += `<g class="axis">`;
+  for (let v = 0; v <= ymax; v += 50000) {
+    s += `<line class="grid-line" x1="${M.l}" x2="${W - M.r}" y1="${y(v)}" y2="${y(v)}"/>`;
+    s += `<text x="${M.l - 8}" y="${y(v) + 4}" text-anchor="end">${v / 1000}k</text>`;
+  }
+  for (let v = 0; v <= xmax + 1e-9; v += 0.005) s += `<text x="${x(v)}" y="${H - M.b + 18}" text-anchor="middle">${v.toFixed(3)}</text>`;
+  s += `<text x="${(M.l + W - M.r) / 2}" y="${H - 6}" text-anchor="middle">output KL to the original model (lower = closer)</text>`;
+  s += `</g>`;
+  for (const p of pts) {
+    for (const k of p.group || [p.k]) {
+      const d = dev(k), f = FX[`dev.${k}.transfers_prob`];
+      const tip = `<b>${p.label}</b><br>output KL ${d.output_kl.toFixed(4)}<br>${fmt(d.transfers_prob)} copies per trace (ProbBelady)`
+        + `<br>gap / Belady ${d.gap_share.toFixed(3)}<br><span style="opacity:.75">${esc(f.file)}: ${esc(k)}</span>`;
+      s += `<circle data-tip="${tip.replace(/"/g, "&quot;")}" cx="${x(d.output_kl)}" cy="${y(d.transfers_prob)}" r="6" fill="${color[p.fam]}" stroke="var(--surface)" stroke-width="2"/>`;
+    }
+    const d = dev(p.k);
+    s += `<text x="${x(d.output_kl) + 11}" y="${y(d.transfers_prob) + 4}">${p.label}</text>`;
+  }
+  s += `</svg>`;
+  $("scatter-chart").innerHTML = s;
+  bindTips($("scatter-chart"));
+  const stall = val("dev.mu0_133.transfers_prob");
+  $("ablation-caption").innerHTML = `Every trained router rescored on all ${sv("dev.n_traces")} dev traces (${sv("dev.n_problems")} problems), with ProbBelady eviction. `
+    + `Lower and further left is better. At about the same KL, training with the predictability term gives `
+    + `${sv("dev.pair.ratio")} the copies (95% CI ${sv("dev.pair.lo")} to ${sv("dev.pair.hi")}), `
+    + `fewer on ${sv("dev.pair.wins")} of ${sv("dev.pair.n")} problems; without it, training stalls near ${sv("dev.mu0_133.transfers_prob", fmt(stall / 1000) + "k")}.`;
+}
+
+function renderLedger() {
+  const rank = (f) => (f.formula ? "~" : f.file);
+  const rows = [...usedFacts.values()].sort((a, b) => rank(a).localeCompare(rank(b)) || (a.line || 0) - (b.line || 0))
+    .map((f) => `<tr><td class="num">${esc(f.text)}</td>`
+      + `<td>${f.formula ? "computed" : `<a href="${fileHref(f.file, f.line)}">${esc(f.file)}${f.line ? ":" + f.line : ""}</a>`}</td>`
+      + `<td><code>${esc(f.formula || f.key)}</code></td></tr>`);
+  $("ledger").innerHTML = `<thead><tr><th class="num">Value</th><th>File</th><th>Key or formula</th></tr></thead><tbody>${rows.join("")}</tbody>`;
+  $("ledger-summary").textContent = `All ${usedFacts.size} values on this page, with their sources`;
+}
+
+renderReplay();
+withSources("src-bars", drawBars);
+withSources("src-quality", drawQuality);
+withSources("src-copy", drawCopy);
+withSources("src-scatter", drawScatter);
+renderLedger();
+setTimeout(renderTotals, 30);
+</script>

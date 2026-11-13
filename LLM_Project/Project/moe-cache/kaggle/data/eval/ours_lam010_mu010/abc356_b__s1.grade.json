@@ -1,0 +1,123 @@
+{
+ "verdict": "AC",
+ "all": {
+  "total": 20,
+  "passed": 20,
+  "pass_all": true
+ },
+ "private": {
+  "total": 20,
+  "passed": 20,
+  "pass_all": true
+ },
+ "public": {
+  "total": 0,
+  "passed": 0,
+  "pass_all": false
+ },
+ "first_failure": null,
+ "max_test_time": 0.1981799602508545,
+ "code": "import sys\n\ndef solve():\n    \"\"\"\n    Reads the input from standard input, calculates the total amount of each\n    of the M types of nutrients consumed from N foods, and determines whether\n    the total for each nutrient meets the goal A_i.\n    \"\"\"\n    # sys.stdin.read().split() reads all input and splits it by any whitespace.\n    # This handles various whitespace formats effectively.\n    input_data = sys.stdin.read().split()\n    \n    # If there is no data in standard input, stop execution.\n    if not input_data:\n        return\n    \n    # N: number of foods\n    # M: number of nutrient types\n    try:\n        N = int(input_data[0])\n        M = int(input_data[1])\n    except IndexError:\n        return\n\n    # A: List of goal amounts for each of the M nutrients\n    # A is located in the input starting from index 2, ending at index 2 + M - 1.\n    try:\n        A = [int(x) for x in input_data[2 : 2 + M]]\n    except ValueError:\n        return\n    \n    # X_sums: List to store the total amount of each nutrient consumed.\n    # We initialize it with zeros for each of the M nutrient types.\n    X_sums = [0] * M\n    \n    # Starting position of the X_i,j values in the input_data list.\n    idx = 2 + M\n    \n    # Loop through each food (N foods total).\n    for i in range(N):\n        # Loop through each nutrient (M nutrients total).\n        for j in range(M):\n            # Add the current amount of nutrient j to the total sum for nutrient j.\n            # Nutrient index j is mapped to index j in X_sums.\n            try:\n                X_sums[j] += int(input_data[idx])\n                idx += 1\n            except (IndexError, ValueError):\n                # This case should not occur with valid input, but we handle it for robustness.\n                break\n        else:\n            continue\n        break\n            \n    # Check if every goal A_i has been met (i.e., total X_sums[i] >= A[i]).\n    for i in range(M):\n        if X_sums[i] < A[i]:\n            # If any nutrient total is less than its required goal, the outcome is No.\n            print(\"No\")\n            return\n    \n    # If the loop completes without returning, all goals were met.\n    print(\"Yes\")\n\nif __name__ == \"__main__\":\n    solve()\n\n",
+ "tests": [
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12285518646240234
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12115859985351562
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12384772300720215
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12822628021240234
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12701845169067383
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12375330924987793
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12578916549682617
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12874627113342285
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12829327583312988
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11648273468017578
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1981799602508545
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13170433044433594
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12787413597106934
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12518596649169922
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12282609939575195
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12682747840881348
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13487863540649414
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12641668319702148
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12769269943237305
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13161587715148926
+  }
+ ]
+}

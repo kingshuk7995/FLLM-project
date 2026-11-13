@@ -1,0 +1,14 @@
+# Phase 5 matrix for 2x T4. The full matrix (4 samples, ~15 configurations, 34M tokens) does not fit on Kaggle,
+# so this keeps the core comparison (see docs/decisions.md). Order matters: configurations run top to bottom and the
+# run is resumable, so the most important ones come first.
+samples: 2             # the final 4-sample comparison was run in Ollama (tools/eval_ours_ollama.py)
+batch: 8
+
+configs:
+  - {name: original, rule: original, policy: lru}                       # also gives FIFO/LRU/Belady/ProbBelady via the simulator
+  - {name: ours_lam010_mu010, rule: original, policy: prob_belady, router_ckpt: router/ours/router.pt, predictor: router/ours/predictor_round.pt}   # the predictor refit on these routers' routes
+  - {name: smoe_a020, rule: smoe, theta: {alpha: 0.2}, policy: prob_belady}
+  - {name: calibrated, rule: smoe, theta: calibrated_smoe, policy: prob_belady, tau: 0.7}
+  - {name: cache_bias, rule: cache_bias, theta: {beta: 0.5}, policy: prob_belady}
+  - {name: top_j, rule: top_j, theta: {J: 4, M: 16}, policy: prob_belady}
+  - {name: temporal, rule: temporal, policy: lru}

@@ -1,0 +1,183 @@
+{
+ "verdict": "AC",
+ "all": {
+  "total": 32,
+  "passed": 32,
+  "pass_all": true
+ },
+ "private": {
+  "total": 32,
+  "passed": 32,
+  "pass_all": true
+ },
+ "public": {
+  "total": 0,
+  "passed": 0,
+  "pass_all": false
+ },
+ "first_failure": null,
+ "max_test_time": 2.6451292037963867,
+ "code": "import sys\n\ndef solve():\n    # Use sys.stdin.read().split() to efficiently read all input\n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    \n    N = int(input_data[0])\n    M = int(input_data[1])\n    \n    # The pieces' positions start from index 2 in input_data\n    # Let's store the bad squares in a set to find unique ones\n    bad_squares = set()\n    \n    # Directions for a knight's move\n    knight_moves = [\n        (2, 1), (1, 2), (-1, 2), (-2, 1),\n        (-2, -1), (-1, -2), (1, -2), (2, -1)\n    ]\n    \n    idx = 2\n    for _ in range(M):\n        a = int(input_data[idx])\n        b = int(input_data[idx+1])\n        idx += 2\n        \n        # The current square (a, b) is a bad square because there's a piece there\n        bad_squares.add((a, b))\n        \n        # Any square that an existing piece can capture is also a bad square.\n        # A square (x, y) is captured by (a, b) if (x, y) is one of the 8 knight moves from (a, b).\n        for da, db in knight_moves:\n            nx, ny = a + da, b + db\n            # Check if the new square is within the grid\n            if 1 <= nx <= N and 1 <= ny <= N:\n                bad_squares.add((nx, ny))\n    \n    # The total number of squares is N^2.\n    # The number of empty squares where you can place your piece is:\n    # Total squares (N*N) - the number of bad squares.\n    # A \"bad\" square is either one that already has a piece OR\n    # one that is reachable by an existing piece via a knight's move.\n    \n    num_bad = len(bad_squares)\n    ans = N * N - num_bad\n    print(ans)\n\nif __name__ == \"__main__\":\n    solve()\n\n",
+ "tests": [
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12128996849060059
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.6175711154937744
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.3875617980957031
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.2591018676757812
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11947393417358398
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.36838269233703613
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.3997206687927246
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.3067381381988525
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.125159502029419
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.9231996536254883
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.1702206134796143
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11797547340393066
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.355201244354248
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.8293280601501465
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11486577987670898
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.472569227218628
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.6327176094055176
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.1761245727539062
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.2485206127166748
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11188435554504395
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.4075324535369873
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.146122455596924
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.511638879776001
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13802385330200195
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12270903587341309
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.6451292037963867
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11802887916564941
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.4003255367279053
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12931203842163086
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12349891662597656
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.8001115322113037
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1786820888519287
+  }
+ ]
+}

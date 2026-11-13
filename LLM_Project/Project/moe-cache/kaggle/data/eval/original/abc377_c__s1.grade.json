@@ -1,0 +1,183 @@
+{
+ "verdict": "AC",
+ "all": {
+  "total": 32,
+  "passed": 32,
+  "pass_all": true
+ },
+ "private": {
+  "total": 32,
+  "passed": 32,
+  "pass_all": true
+ },
+ "public": {
+  "total": 0,
+  "passed": 0,
+  "pass_all": false
+ },
+ "first_failure": null,
+ "max_test_time": 2.0253524780273438,
+ "code": "import sys\n\ndef solve():\n    # Read N and M from standard input\n    # Using sys.stdin.read().split() for efficient input reading\n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    \n    N = int(input_data[0])\n    M = int(input_data[1])\n    \n    # The input pieces start from index 2\n    # Each piece is given as a pair (a_k, b_k)\n    # We'll use a set to store all forbidden squares.\n    # Forbidden squares include the existing M pieces and all squares\n    # that can be captured by those M pieces.\n    # In chess terms, these are squares that are either at a knight's move \n    # away from an existing piece or are the existing piece itself.\n    \n    forbidden_squares = set()\n    \n    idx = 2\n    for _ in range(M):\n        a = int(input_data[idx])\n        b = int(input_data[idx+1])\n        idx += 2\n        \n        # Add the piece itself to the forbidden set\n        forbidden_squares.add((a, b))\n        \n        # Calculate the 8 possible knight-move positions relative to (a, b)\n        moves = [\n            (a+2, b+1), (a+1, b+2), (a-1, b+2), (a-2, b+1),\n            (a-2, b-1), (a-1, b-2), (a+1, b-2), (a+2, b-1)\n        ]\n        \n        for r, c in moves:\n            # Only add the position if it is within the N x N grid\n            if 1 <= r <= N and 1 <= c <= N:\n                forbidden_squares.add((r, c))\n                \n    # The total number of squares in the grid is N * N.\n    # The number of squares available for our piece is N*N minus the number of\n    # distinct forbidden squares.\n    # Note that the problem asks for the number of *empty* squares.\n    # Any (a_k, b_k) is already part of our forbidden_squares set,\n    # and any square that can be captured by (a_k, b_k) is also added.\n    # Thus, |forbidden_squares| represents all squares that are either occupied\n    # or can be captured by an existing piece.\n    \n    # The number of squares we can place the piece on is (N*N - len(forbidden_squares)).\n    # Using N*N directly can be large, so we perform calculation carefully.\n    total_squares = N * N\n    result = total_squares - len(forbidden_squares)\n    \n    # Output the result to standard output\n    sys.stdout.write(str(result) + '\\n')\n\nif __name__ == \"__main__\":\n    solve()\n\n",
+ "tests": [
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11590051651000977
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.495804786682129
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.42505335807800293
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.355478048324585
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12345552444458008
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.37441563606262207
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.0253524780273438
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.5526645183563232
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.5907714366912842
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.4689526557922363
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.5786845684051514
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.0830698013305664
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.9362528324127197
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.1095538139343262
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.08661127090454102
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.113901138305664
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.1461925506591797
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.5070555210113525
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.16999578475952148
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.08170700073242188
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.23789143562316895
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.3985919952392578
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.765932321548462
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.09047245979309082
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.0834038257598877
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.7411978244781494
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.08529329299926758
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.8100619316101074
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.09365630149841309
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11945700645446777
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.3568854331970215
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12684249877929688
+  }
+ ]
+}

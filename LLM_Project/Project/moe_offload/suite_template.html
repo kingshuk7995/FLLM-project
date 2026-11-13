@@ -1,0 +1,326 @@
+<title>LiveCodeBench FIFO Misses</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: lab notebook. Spec strip -> scoreboard by difficulty -> where misses fall across all questions ->
+   every question in a filterable table -> one question's token-by-layer heatmap. */
+:root {
+  --bg: #f7f8fa; --panel: #ffffff; --ink: #15171c; --ink-2: #4f5563; --ink-3: #7a8090;
+  --rule: #dfe3ea; --grid: #e9ecf1; --band: #eef1f6; --chip: #e7ebf2;
+  --fifo: #2a78d6; --good: #0ca30c; --critical: #d03b3b; --warn: #c98500;
+  --heat: #f4f7fb,#cde2fb,#9ec5f4,#6da7ec,#3987e5,#256abf,#184f95,#0d366b;
+  --f-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121418; --panel: #191c21; --ink: #eceef2; --ink-2: #b5bac6; --ink-3: #8a909e;
+  --rule: #2b3038; --grid: #252a31; --band: #20242b; --chip: #262b33; --fifo: #3987e5;
+  --heat: #1b1f25,#102c4f,#104281,#184f95,#256abf,#3987e5,#6da7ec,#b7d3f6; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121418; --panel: #191c21; --ink: #eceef2; --ink-2: #b5bac6; --ink-3: #8a909e;
+  --rule: #2b3038; --grid: #252a31; --band: #20242b; --chip: #262b33; --fifo: #3987e5;
+  --heat: #1b1f25,#102c4f,#104281,#184f95,#256abf,#3987e5,#6da7ec,#b7d3f6; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px }
+.wrap { max-width: 1160px; margin: 0 auto; display: grid; gap: 34px }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em }
+h1 { font-size: clamp(28px, 4.4vw, 44px); font-stretch: 82%; font-weight: 750; line-height: 1.05 }
+h2 { font-size: 22px; font-stretch: 90%; font-weight: 700 }
+h3 { font-size: 16px; font-weight: 650; font-stretch: 95% }
+p { margin: 0; max-width: 72ch; color: var(--ink-2) }
+.eyebrow { font: 500 11px/1.2 var(--f-mono); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3) }
+header { display: grid; gap: 14px }
+.spec { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule) }
+.spec > div { padding: 10px 14px 10px 0; display: grid; gap: 2px; min-width: 0 }
+.spec b { font: 500 15px/1.3 var(--f-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+section { display: grid; gap: 16px; min-width: 0 }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 18px; display: grid; gap: 12px; min-width: 0 }
+.head { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; justify-content: space-between }
+.note { font-size: 13px; color: var(--ink-3); max-width: 84ch }
+.scroll { overflow-x: auto; min-width: 0 }
+.tablebox { max-height: 560px; overflow: auto; min-width: 0; border: 1px solid var(--rule); border-radius: 4px }
+table { border-collapse: collapse; width: 100%; font-size: 14px }
+th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap }
+th:first-child, td:first-child, th.l, td.l { text-align: left }
+th { font: 500 11px/1.2 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); vertical-align: bottom; background: var(--panel); position: sticky; top: 0; z-index: 1 }
+th.sort { cursor: pointer } th.sort:hover { color: var(--ink) }
+td { font-variant-numeric: tabular-nums }
+td.num { font-family: var(--f-mono); font-size: 13px }
+td.title { max-width: 280px; overflow: hidden; text-overflow: ellipsis }
+tbody tr { cursor: pointer } tbody tr:hover td { background: var(--band) } tr.sel td { background: var(--band); box-shadow: inset 0 -1px 0 var(--ink-3) }
+.chip { display: inline-block; font: 500 11px/1 var(--f-mono); letter-spacing: .05em; text-transform: uppercase; padding: 4px 7px; border-radius: 3px; background: var(--chip); color: var(--ink-2) }
+.chip.easy { box-shadow: inset 3px 0 0 #0ca30c } .chip.medium { box-shadow: inset 3px 0 0 #eda100 } .chip.hard { box-shadow: inset 3px 0 0 #d03b3b }
+.v { display: inline-flex; gap: 5px; align-items: center; font: 600 11px/1 var(--f-mono); letter-spacing: .04em; padding: 4px 7px; border-radius: 3px; background: var(--chip); color: var(--ink) }
+.v::before { content: ""; width: 7px; height: 7px; border-radius: 50% }
+.v.AC::before { background: var(--good) } .v.WA::before, .v.RE::before { background: var(--critical) }
+.v.TLE::before { background: #fab219 } .v.none::before { background: var(--ink-3) }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center }
+.seg { display: flex; flex-wrap: wrap; gap: 6px }
+button { font: 500 13px/1 var(--f-body); color: var(--ink-2); background: transparent; border: 1px solid var(--rule); border-radius: 4px; padding: 8px 11px; cursor: pointer }
+button:hover { color: var(--ink); border-color: var(--ink-3) }
+button[aria-pressed="true"] { color: var(--ink); background: var(--panel); border-color: var(--ink) }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--fifo); outline-offset: 2px }
+input[type=search] { font: 14px var(--f-body); color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 7px 10px; min-width: 0; width: 220px; max-width: 100% }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; font-size: 13.5px; color: var(--ink-2) }
+.kv b { font: 500 13px var(--f-mono); color: var(--ink); text-align: right; font-variant-numeric: tabular-nums }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 28px }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2) }
+.legend span { display: inline-flex; align-items: center; gap: 6px }
+.legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block }
+svg { display: block; width: 100%; height: auto; overflow: visible }
+svg text { fill: var(--ink-3); font: 11px var(--f-mono) }
+svg .ttl { fill: var(--ink-2); font: 500 11px var(--f-body) }
+.tip { position: fixed; z-index: 20; pointer-events: none; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 5px; padding: 8px 10px; font: 12px/1.45 var(--f-body); box-shadow: 0 4px 18px rgba(0,0,0,.14); max-width: 300px }
+.tip b { font-family: var(--f-mono); font-weight: 500 }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12.5px/1.5 var(--f-mono); color: var(--ink-2); max-height: 420px; overflow-y: auto; background: var(--band); padding: 12px; border-radius: 4px; margin: 10px 0 0 }
+details { border-top: 1px solid var(--rule); padding-top: 10px }
+summary { cursor: pointer; font-weight: 600; color: var(--ink-2) }
+a { color: var(--fifo) }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">LiveCodeBench v6 · Gemma 4 26B-A4B-it · QAT Q4_0 · thinking on</div>
+    <h1>LiveCodeBench FIFO misses</h1>
+    <p id="lede"></p>
+    <div class="spec" id="spec"></div>
+  </header>
+
+  <section>
+    <div class="head"><h2>Score and misses by difficulty</h2></div>
+    <div class="panel"><div class="scroll"><table id="board"></table></div>
+      <p class="note">pass@1 = every private test passes. Miss rate = missed expert loads ÷ (generated tokens × layers × 8 experts), FIFO with the k slots per layer that fit the 8 GB budget. "Budget hit" = thinking reached the budget and was closed so the model would answer.</p></div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Where misses fall</h2></div>
+    <div class="panel">
+      <div class="head"><h3>Layer × position in the output, all questions</h3></div>
+      <p class="note">Average misses per token (of 8) for each layer, with every question's output stretched to the same length (0 = first generated token, 100% = last).</p>
+      <div class="scroll"><div id="relheat" style="min-width:640px"></div></div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><div class="head"><h3>Miss rate by layer</h3></div><div id="layers"></div></div>
+      <div class="panel">
+        <div class="head"><h3>Misses per token vs. output length</h3><div class="legend"><span><i style="background:var(--good)"></i>✓ passed</span><span><i style="background:var(--critical)"></i>✗ failed</span></div></div>
+        <div id="scatter"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Every question</h2><span class="note" id="count"></span></div>
+    <div class="panel">
+      <div class="controls">
+        <div class="seg" id="f-diff"></div>
+        <div class="seg" id="f-verdict"></div>
+        <input type="search" id="search" placeholder="Search id or title" aria-label="Search questions">
+      </div>
+      <div class="tablebox"><table id="qtab"></table></div>
+    </div>
+  </section>
+
+  <section id="detail">
+    <div class="head"><h2 id="d-title">Question</h2><span id="d-chips"></span></div>
+    <div class="panel">
+      <div class="grid3" id="d-kv"></div>
+      <p class="note" id="d-ff"></p>
+    </div>
+    <div class="panel">
+      <div class="head"><h3>Misses by layer and token</h3><span class="note" id="d-png"></span></div>
+      <p class="note">Each column is a run of consecutive generated tokens (the whole output when it is 160 tokens or less), colored by average misses per token. The strip above marks thinking (solid) and answer (faint).</p>
+      <div class="scroll"><div id="d-heat" style="min-width:640px"></div></div>
+    </div>
+    <div class="panel">
+      <div class="head"><h3>Misses per token over the output</h3></div>
+      <div id="d-line"></div>
+    </div>
+    <div class="panel"><details><summary>Graded code</summary><pre id="d-code"></pre></details></div>
+  </section>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const D = /*__DATA__*/null;
+const L = D.L, K8 = 8, NS = "http://www.w3.org/2000/svg";
+const $ = s => document.querySelector(s);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt = (x, d = 1) => x == null ? "–" : Number(x).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (x, d = 1) => x == null || isNaN(x) ? "–" : (100 * x).toFixed(d) + "%";
+const esc = s => String(s).replace(/[<&>]/g, c => ({ "<": "&lt;", "&": "&amp;", ">": "&gt;" }[c]));
+function el(t, a = {}, p) { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p; return 10 * p; }
+const ticks = (max, n = 4) => Array.from({ length: n + 1 }, (_, i) => i * max / n);
+const tip = $("#tip");
+function showTip(ev, html) { tip.innerHTML = html; tip.hidden = false; const r = tip.getBoundingClientRect(); let x = ev.clientX + 14, y = ev.clientY + 14; if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14; if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14; tip.style.left = x + "px"; tip.style.top = y + "px"; }
+const hideTip = () => { tip.hidden = true; };
+function heatColor(t) {
+  const ramp = css("--heat").split(",").map(s => s.trim()), h = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const x = Math.max(0, Math.min(1, t)) * (ramp.length - 1), i = Math.min(ramp.length - 2, Math.floor(x)), f = x - i, a = h(ramp[i]), b = h(ramp[i + 1]);
+  return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * f)).join(",")})`;
+}
+const VLAB = { AC: "✓ passed", WA: "✗ wrong answer", TLE: "time limit", RE: "runtime error", "no code": "no code" };
+const vchip = (v, short) => `<span class="v ${v === "no code" ? "none" : v}">${short ? v : VLAB[v] || v}</span>`;
+const passed = it => it.v === "AC";
+
+/* heatmap: m[rows][cols] (avg misses/token), strip optional */
+function heatmap(host, o) {
+  host.innerHTML = "";
+  const rows = o.m.length, cols = o.m[0].length, W = 960, ml = 46, mr = 70, mt = o.strip ? 18 : 6, mb = 34, cw = (W - ml - mr) / cols, ch = 10, H = mt + rows * ch + mb;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": o.aria }, host);
+  const vmax = o.vmax ?? Math.max(1e-9, ...o.m.flat());
+  if (o.strip) for (let c = 0; c < cols; c++) el("rect", { x: ml + c * cw, y: 4, width: cw + 0.3, height: 8, fill: o.strip[c] === "T" ? css("--ink-3") : css("--chip") }, svg);
+  const g = el("g", {}, svg);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) el("rect", { x: ml + c * cw, y: mt + r * ch, width: cw + 0.3, height: ch - 1, fill: heatColor(o.m[r][c] / vmax) }, g);
+  for (let r = 0; r < rows; r += 5) el("text", { x: ml - 6, y: mt + r * ch + ch - 1, "text-anchor": "end" }, svg).textContent = "L" + r;
+  for (const [c, lab] of o.xt) el("text", { x: ml + (c + 0.5) * cw, y: mt + rows * ch + 16, "text-anchor": "middle" }, svg).textContent = lab;
+  el("text", { x: ml + (W - ml - mr) / 2, y: H - 2, "text-anchor": "middle", class: "ttl" }, svg).textContent = o.xlabel;
+  const sx = W - mr + 22, sh = rows * ch;
+  for (let i = 0; i < 40; i++) el("rect", { x: sx, y: mt + sh * (1 - (i + 1) / 40), width: 10, height: sh / 40 + 0.5, fill: heatColor(i / 39) }, svg);
+  el("text", { x: sx + 14, y: mt + 8 }, svg).textContent = fmt(vmax, 1);
+  el("text", { x: sx + 14, y: mt + sh }, svg).textContent = "0";
+  const hit = el("rect", { x: ml, y: mt, width: W - ml - mr, height: rows * ch, fill: "transparent" }, svg);
+  hit.addEventListener("mousemove", ev => { const b = svg.getBoundingClientRect(), c = Math.floor(((ev.clientX - b.left) * W / b.width - ml) / cw), r = Math.floor(((ev.clientY - b.top) * H / b.height - mt) / ch); if (c < 0 || r < 0 || c >= cols || r >= rows) return hideTip(); showTip(ev, o.tip(r, c, o.m[r][c])); });
+  hit.addEventListener("mouseleave", hideTip);
+}
+function axes(svg, W, H, ml, mr, mt, mb, ymax, yfmt, X, Y, xt, xfmt, xlabel, ylabel) {
+  for (const t of ticks(ymax)) { el("line", { x1: ml, x2: W - mr, y1: Y(t), y2: Y(t), stroke: css("--grid") }, svg); el("text", { x: ml - 8, y: Y(t) + 4, "text-anchor": "end" }, svg).textContent = yfmt(t); }
+  for (const t of xt) el("text", { x: X(t), y: H - mb + 18, "text-anchor": "middle" }, svg).textContent = xfmt(t);
+  el("line", { x1: ml, x2: W - mr, y1: Y(0), y2: Y(0), stroke: css("--ink-3") }, svg);
+  el("text", { x: ml + (W - ml - mr) / 2, y: H - 4, "text-anchor": "middle", class: "ttl" }, svg).textContent = xlabel;
+  el("text", { x: 12, y: mt + (H - mt - mb) / 2, "text-anchor": "middle", class: "ttl", transform: `rotate(-90 12 ${mt + (H - mt - mb) / 2})` }, svg).textContent = ylabel;
+}
+
+/* ---------- header + board ---------- */
+const IT = D.items;
+function header() {
+  const n = IT.length, ac = IT.filter(passed).length;
+  $("#lede").textContent = `Every question is answered with thinking on (budget ${D.cfg.thinking_budget} tokens, then up to ${D.cfg.answer_tokens} for the answer), graded on its private tests, and its routing trace is replayed through a FIFO cache of ${D.k} expert slots per layer, the number that fits next to the rest of the model in 8 GB of VRAM. ${n < D.n_total ? `The run is in progress: ${n} of ${D.n_total} questions are done, in a fixed random order, so the numbers so far are a random sample.` : ""}`;
+  const spec = [["questions done", `${n} / ${D.n_total}`], ["pass@1 (private)", `${pct(ac / n)} (${ac})`], ["FIFO slots per layer", `${D.k} / 128`], ["FIFO miss rate", pct(D.agg.rate)],
+    ["misses per token", `${fmt(D.agg.rate * L * K8)} / ${L * K8}`], ["thinking / answer rate", `${pct(D.agg.think)} / ${pct(D.agg.ans)}`], ["generated tokens", D.agg.tokens.toLocaleString()], ["sampling", `T ${D.cfg.temperature} · top-k ${D.cfg.top_k} · top-p ${D.cfg.top_p}`]];
+  $("#spec").innerHTML = spec.map(([k, v]) => `<div><span class="eyebrow">${k}</span><b>${v}</b></div>`).join("");
+}
+function board() {
+  const groups = [["easy", IT.filter(i => i.d === "easy")], ["medium", IT.filter(i => i.d === "medium")], ["hard", IT.filter(i => i.d === "hard")], ["all", IT]];
+  let h = `<tr><th>Difficulty</th><th>Questions</th><th>pass@1</th><th>No code</th><th>Budget hit</th><th>Avg tokens</th><th>FIFO misses/tok</th><th>Miss rate</th><th>Thinking rate</th><th>Answer rate</th><th>Passed: rate</th><th>Failed: rate</th></tr>`;
+  for (const [d, g] of groups) {
+    if (!g.length) continue;
+    const tok = g.reduce((s, i) => s + i.T, 0), mis = g.reduce((s, i) => s + i.mt * i.T, 0);
+    const rate = a => { const t = a.reduce((s, i) => s + i.T, 0); return t ? a.reduce((s, i) => s + i.mt * i.T, 0) / (t * L * K8) : null; };
+    const pr = (key, tk) => { let m = 0, t = 0; g.forEach(i => { const n = key === "mT" ? i.tt : i.T - i.tt; if (i[key] != null && n) { m += i[key] * n; t += n; } }); return t ? m / (t * L * K8) : null; };
+    h += `<tr${d === "all" ? ' style="font-weight:600"' : ""}><td>${d === "all" ? "All" : `<span class="chip ${d}">${d}</span>`}</td><td class="num">${g.length}</td><td class="num">${pct(g.filter(passed).length / g.length)}</td><td class="num">${g.filter(i => i.v === "no code").length}</td><td class="num">${pct(g.filter(i => i.bh).length / g.length, 0)}</td><td class="num">${fmt(tok / g.length, 0)}</td><td class="num">${fmt(mis / tok)}</td><td class="num">${pct(mis / (tok * L * K8))}</td><td class="num">${pct(pr("mT"))}</td><td class="num">${pct(pr("mA"))}</td><td class="num">${pct(rate(g.filter(passed)))}</td><td class="num">${pct(rate(g.filter(i => !passed(i))))}</td></tr>`;
+  }
+  $("#board").innerHTML = h;
+}
+function relheat() {
+  const xt = [0, 10, 20, 30, 40, 49].map(c => [c, Math.round(c * 2) + "%"]);
+  heatmap($("#relheat"), { m: D.rel, xt, xlabel: "position in the generated output", aria: "Average misses by layer and relative position",
+    tip: (r, c, v) => `<div>Layer ${r} · ${c * 2}–${c * 2 + 2}% of the output</div><div><b>${fmt(v, 2)}</b> misses per token (of 8)</div>` });
+}
+function layers() {
+  const host = $("#layers"); host.innerHTML = "";
+  const W = 480, H = 260, ml = 44, mr = 8, mt = 10, mb = 34, v = D.agg.layer.map(x => x / K8), ymax = niceMax(Math.max(...v)), gw = (W - ml - mr) / L;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Miss rate by layer" }, host);
+  const Y = t => mt + (H - mt - mb) * (1 - t / ymax), X = l => ml + (l + 0.5) * gw;
+  axes(svg, W, H, ml, mr, mt, mb, ymax, t => pct(t, 0), X, Y, [0, 5, 10, 15, 20, 25], t => t, "layer", "miss rate");
+  v.forEach((x, l) => el("rect", { x: ml + l * gw + 1, y: Y(x), width: gw - 2, height: Y(0) - Y(x), fill: css("--fifo"), rx: 1 }, svg));
+  const hit = el("rect", { x: ml, y: mt, width: W - ml - mr, height: H - mt - mb, fill: "transparent" }, svg);
+  hit.addEventListener("mousemove", ev => { const b = svg.getBoundingClientRect(), l = Math.floor(((ev.clientX - b.left) * W / b.width - ml) / gw); if (l < 0 || l >= L) return hideTip(); showTip(ev, `<div>Layer ${l}</div><div><b>${pct(v[l])}</b> · ${fmt(D.agg.layer[l], 2)} misses/token</div>`); });
+  hit.addEventListener("mouseleave", hideTip);
+}
+function scatter() {
+  const host = $("#scatter"); host.innerHTML = "";
+  const W = 480, H = 260, ml = 44, mr = 10, mt = 10, mb = 34;
+  const xmax = niceMax(Math.max(...IT.map(i => i.T))), ymax = niceMax(Math.max(...IT.map(i => i.mt)));
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Misses per token versus output length" }, host);
+  const X = t => ml + (W - ml - mr) * t / xmax, Y = t => mt + (H - mt - mb) * (1 - t / ymax);
+  axes(svg, W, H, ml, mr, mt, mb, ymax, t => fmt(t, 0), X, Y, ticks(xmax, 4), t => t >= 1000 ? (t / 1000) + "k" : t, "generated tokens", "FIFO misses / token");
+  const pts = IT.map(it => ({ it, x: X(it.T), y: Y(it.mt) }));
+  for (const p of pts) el("circle", { cx: p.x, cy: p.y, r: 3.2, fill: passed(p.it) ? css("--good") : css("--critical"), "fill-opacity": 0.75, stroke: css("--panel"), "stroke-width": 0.8 }, svg);
+  const hit = el("rect", { x: ml, y: mt, width: W - ml - mr, height: H - mt - mb, fill: "transparent", style: "cursor:pointer" }, svg);
+  const near = ev => { const b = svg.getBoundingClientRect(), vx = (ev.clientX - b.left) * W / b.width, vy = (ev.clientY - b.top) * H / b.height; let best = null, bd = 144; for (const p of pts) { const d = (p.x - vx) ** 2 + (p.y - vy) ** 2; if (d < bd) { bd = d; best = p; } } return best; };
+  hit.addEventListener("mousemove", ev => { const p = near(ev); if (!p) return hideTip(); showTip(ev, `<div><b>${esc(p.it.q)}</b> ${esc(p.it.t)}</div><div>${p.it.d} · ${VLAB[p.it.v]} · ${p.it.T} tokens</div><div><b>${fmt(p.it.mt)}</b> misses/token</div>`); });
+  hit.addEventListener("mouseleave", hideTip);
+  hit.addEventListener("click", ev => { const p = near(ev); if (p) pick(p.it.q, true); });
+}
+
+/* ---------- table ---------- */
+const st = { diff: "all", verdict: "all", q: "", sort: "order", dir: 1, sel: null };
+const COLS = [["q", "ID", "l"], ["t", "Title", "l"], ["d", "Difficulty", "l"], ["v", "Score", "l"], ["pp", "Private tests", ""], ["T", "Tokens", ""], ["tt", "Thinking", ""], ["bh", "Budget hit", ""], ["mt", "FIFO misses/tok", ""], ["rate", "Miss rate", ""], ["pre", "Prefill misses", ""]];
+function rows() {
+  let r = IT.map((it, i) => ({ ...it, order: i, rate: it.mt / (L * K8) }));
+  if (st.diff !== "all") r = r.filter(i => i.d === st.diff);
+  if (st.verdict === "pass") r = r.filter(passed); else if (st.verdict === "fail") r = r.filter(i => !passed(i)); else if (st.verdict === "nocode") r = r.filter(i => i.v === "no code");
+  if (st.q) { const q = st.q.toLowerCase(); r = r.filter(i => i.q.toLowerCase().includes(q) || i.t.toLowerCase().includes(q)); }
+  const key = st.sort === "pp" ? (i => i.pt ? i.pp / i.pt : 0) : (i => i[st.sort]);
+  r.sort((a, b) => { const x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * st.dir; });
+  return r;
+}
+function table() {
+  const r = rows();
+  $("#count").textContent = `${r.length} of ${IT.length} shown`;
+  let h = `<thead><tr>${COLS.map(([k, lab, cl]) => `<th class="sort ${cl}" data-k="${k}">${lab}${st.sort === k ? (st.dir > 0 ? " ↑" : " ↓") : ""}</th>`).join("")}</tr></thead><tbody>`;
+  for (const i of r) h += `<tr data-q="${esc(i.q)}" class="${i.q === st.sel ? "sel" : ""}"><td class="num">${esc(i.q)}</td><td class="title l" title="${esc(i.t)}">${esc(i.t)}</td><td><span class="chip ${i.d}">${i.d}</span></td><td>${vchip(i.v, true)}</td><td class="num">${i.pp}/${i.pt}</td><td class="num">${i.T}</td><td class="num">${i.tt}</td><td class="num">${i.bh ? "yes" : ""}</td><td class="num">${fmt(i.mt)}</td><td class="num">${pct(i.rate)}</td><td class="num">${i.pre}</td></tr>`;
+  $("#qtab").innerHTML = h + "</tbody>";
+  $("#qtab").querySelectorAll("th.sort").forEach(th => th.onclick = () => { const k = th.dataset.k; st.dir = st.sort === k ? -st.dir : (["mt", "rate", "T", "tt", "pre", "pp"].includes(k) ? -1 : 1); st.sort = k; table(); });
+  $("#qtab").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => pick(tr.dataset.q, true));
+}
+function seg(id, opts, key) {
+  const host = $(id); host.innerHTML = "";
+  for (const [v, lab] of opts) { const b = document.createElement("button"); b.type = "button"; b.textContent = lab; b.setAttribute("aria-pressed", st[key] === v); b.onclick = () => { st[key] = v; seg(id, opts, key); table(); }; host.appendChild(b); }
+}
+
+/* ---------- detail ---------- */
+function decodeHeat(it) {
+  const bytes = Uint8Array.from(atob(it.h), c => c.charCodeAt(0)), m = [];
+  for (let l = 0; l < L; l++) m.push(Array.from(bytes.subarray(l * it.nb, (l + 1) * it.nb), b => b / 30));
+  return m;
+}
+function binEdges(T, nb) { const out = [], base = Math.floor(T / nb), extra = T % nb; let a = 0; for (let i = 0; i < nb; i++) { const n = base + (i < extra ? 1 : 0); out.push([a, a + n - 1]); a += n; } return out; }
+function pick(q, scroll) {
+  const it = IT.find(i => i.q === q); if (!it) return;
+  st.sel = q; try { history.replaceState(null, "", "#q-" + q); } catch (e) {}
+  table();
+  $("#d-title").textContent = `${it.t}`;
+  $("#d-chips").innerHTML = `<span class="chip ${it.d}">${it.d}</span> ${vchip(it.v)} <span class="chip">${esc(it.q)} · ${esc(it.p)}</span>`;
+  const kv = [["Private tests passed", `${it.pp} / ${it.pt}`], ["Prompt tokens", it.pl], ["Generated tokens", it.T], ["Thinking tokens", `${it.tt}${it.bh ? " (budget hit)" : ""}`],
+    ["FIFO misses per token", `${fmt(it.mt)} / ${L * K8}`], ["Miss rate", pct(it.mt / (L * K8))], ["Thinking / answer misses per token", `${fmt(it.mT)} / ${fmt(it.mA)}`], ["Prefill misses", it.pre], ["Generation speed", `${fmt(it.tps)} tok/s`]];
+  $("#d-kv").innerHTML = `<div class="kv">${kv.slice(0, 5).map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join("")}</div><div class="kv">${kv.slice(5).map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join("")}</div>`;
+  $("#d-ff").innerHTML = it.v === "no code" ? (it.at ? "The answer hit the answer-token limit before a code block was finished." : "The final answer contains no ```python block.") : it.ff ? `First failing private test · <span style="font-family:var(--f-mono)">${esc(it.ff)}</span>` : "All private tests passed.";
+  $("#d-png").innerHTML = `Full resolution, one column per token: <a href="heatmaps/${encodeURIComponent(it.q)}.png" target="_blank" rel="noopener">heatmaps/${esc(it.q)}.png</a> (local results folder)`;
+  const m = decodeHeat(it), be = binEdges(it.T, it.nb), step = Math.max(1, Math.round(it.nb / 8)), xt = [];
+  for (let c = 0; c < it.nb; c += step) xt.push([c, be[c][0]]);
+  heatmap($("#d-heat"), { m, strip: it.bp, xt, vmax: 8, xlabel: "generated token", aria: "Misses by layer and token",
+    tip: (r, c, v) => `<div>Layer ${r} · tokens ${be[c][0]}–${be[c][1]} · ${it.bp[c] === "T" ? "thinking" : "answer"}</div><div><b>${fmt(v, 2)}</b> misses per token (of 8)</div>` });
+  // timeline: total misses per token per bin
+  const host = $("#d-line"); host.innerHTML = "";
+  const tot = be.map((_, c) => m.reduce((s, row) => s + row[c], 0)), W = 960, H = 240, ml = 52, mr = 16, mt = 12, mb = 38, ymax = niceMax(Math.max(...tot));
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Misses per token over the output" }, host);
+  const X = c => ml + (W - ml - mr) * (it.nb === 1 ? 0 : c / (it.nb - 1)), Y = v => mt + (H - mt - mb) * (1 - v / ymax);
+  let s = null; for (let c = 0; c <= it.nb; c++) { const t = c < it.nb && it.bp[c] === "T"; if (t && s == null) s = c; if (!t && s != null) { el("rect", { x: X(s), y: mt, width: Math.max(1, X(c - 1) - X(s)), height: H - mt - mb, fill: css("--band") }, svg); s = null; } }
+  axes(svg, W, H, ml, mr, mt, mb, ymax, t => fmt(t, 0), X, Y, xt.map(x => x[0]), c => be[c][0], "generated token (shaded = thinking)", `misses / token (of ${L * K8})`);
+  el("path", { d: tot.map((v, c) => (c ? "L" : "M") + X(c).toFixed(1) + " " + Y(v).toFixed(1)).join(""), fill: "none", stroke: css("--fifo"), "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+  const cross = el("line", { y1: mt, y2: H - mb, stroke: css("--ink-3"), visibility: "hidden" }, svg);
+  const hit = el("rect", { x: ml, y: mt, width: W - ml - mr, height: H - mt - mb, fill: "transparent" }, svg);
+  hit.addEventListener("mousemove", ev => { const b = svg.getBoundingClientRect(), vx = (ev.clientX - b.left) * W / b.width; const c = Math.max(0, Math.min(it.nb - 1, Math.round((vx - ml) / (W - ml - mr) * (it.nb - 1)))); cross.setAttribute("x1", X(c)); cross.setAttribute("x2", X(c)); cross.setAttribute("visibility", "visible"); showTip(ev, `<div>tokens ${be[c][0]}–${be[c][1]} · ${it.bp[c] === "T" ? "thinking" : "answer"}</div><div><b>${fmt(tot[c])}</b> misses per token</div>`); });
+  hit.addEventListener("mouseleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+  $("#d-code").textContent = it.code || "(no code)";
+  if (scroll) $("#detail").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+function renderAll() {
+  header(); board(); relheat(); layers(); scatter();
+  seg("#f-diff", [["all", "All"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]], "diff");
+  seg("#f-verdict", [["all", "Any score"], ["pass", "Passed"], ["fail", "Failed"], ["nocode", "No code"]], "verdict");
+  const h = location.hash.startsWith("#q-") ? decodeURIComponent(location.hash.slice(3)) : null;
+  pick(st.sel || (IT.find(i => i.q === h) ? h : IT[0].q), false);
+}
+$("#search").addEventListener("input", e => { st.q = e.target.value.trim(); table(); });
+renderAll();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
+new MutationObserver(renderAll).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+</script>

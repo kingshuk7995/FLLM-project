@@ -1,0 +1,76 @@
+[
+ {
+  "n": 10,
+  "output_kl": 7.687578118995414e-05,
+  "transfers_prob": 228961.7,
+  "belady_misses": 155589.4,
+  "lru_misses": 279827.1,
+  "gap": 73372.3,
+  "miss_rate_prob": 0.2765077628350047,
+  "usage_entropy": 4.213652093451462,
+  "step": 0,
+  "round": 0
+ },
+ {
+  "n": 10,
+  "output_kl": 0.013915082245342747,
+  "transfers_prob": 75765.9,
+  "belady_misses": 50691.7,
+  "lru_misses": 99779.6,
+  "gap": 25074.2,
+  "miss_rate_prob": 0.09149940583154599,
+  "usage_entropy": 3.554494507758554,
+  "step": 133,
+  "round": 1
+ },
+ {
+  "n": 10,
+  "output_kl": 0.017104651365762502,
+  "transfers_prob": 60113.3,
+  "belady_misses": 39659.9,
+  "lru_misses": 78132.9,
+  "gap": 20453.4,
+  "miss_rate_prob": 0.07259639537804571,
+  "usage_entropy": 3.412760483521003,
+  "step": 266,
+  "round": 2
+ },
+ {
+  "n": 10,
+  "output_kl": 0.017194531624925045,
+  "transfers_prob": 59519.8,
+  "belady_misses": 39263.0,
+  "lru_misses": 77267.6,
+  "gap": 20256.8,
+  "miss_rate_prob": 0.07187964948891852,
+  "usage_entropy": 3.407528576471747,
+  "step": 288,
+  "round": 3,
+  "final": true
+ },
+ {
+  "n": 10,
+  "output_kl": 0.017611180508088634,
+  "transfers_prob": 58025.4,
+  "belady_misses": 38354.1,
+  "lru_misses": 75475.7,
+  "gap": 19671.3,
+  "miss_rate_prob": 0.07007492319285838,
+  "usage_entropy": 3.39343773492124,
+  "step": 399,
+  "round": 3
+ },
+ {
+  "n": 10,
+  "output_kl": 0.017616430306728152,
+  "transfers_prob": 58033.7,
+  "belady_misses": 38367.5,
+  "lru_misses": 75487.4,
+  "gap": 19666.2,
+  "miss_rate_prob": 0.07008494676637103,
+  "usage_entropy": 3.393463910136154,
+  "step": 400,
+  "round": 4,
+  "final": true
+ }
+]

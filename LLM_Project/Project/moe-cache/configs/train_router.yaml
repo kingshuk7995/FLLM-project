@@ -1,0 +1,18 @@
+# Phase 4 main method, sized for one 12 h Kaggle session on 2x T4.
+method: ours
+lam: 0.1
+mu: 0.1
+nu: 0.1
+r0: 3
+c: 8
+gamma: 0.8
+lr: 1.0e-4
+steps: 400             # 400 steps x 4 sequences = 1600 windows; about 10 h at 1 min per window, two ranks
+accumulate: 4          # sequences per optimizer step (split across ranks)
+warmup: 50
+rounds: 3              # EM rounds (predictor refit + router steps)
+window: 1024           # tokens backpropagated per sequence; prefix runs under no_grad
+deployed_policy: prob_belady
+capacity: 29
+refit_traces: 40
+dev_traces: 10

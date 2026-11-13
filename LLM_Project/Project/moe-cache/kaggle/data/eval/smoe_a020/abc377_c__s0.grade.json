@@ -1,0 +1,183 @@
+{
+ "verdict": "AC",
+ "all": {
+  "total": 32,
+  "passed": 32,
+  "pass_all": true
+ },
+ "private": {
+  "total": 32,
+  "passed": 32,
+  "pass_all": true
+ },
+ "public": {
+  "total": 0,
+  "passed": 0,
+  "pass_all": false
+ },
+ "first_failure": null,
+ "max_test_time": 2.120974540710449,
+ "code": "import sys\n\ndef solve():\n    \"\"\"\n    Solves the problem of counting the number of empty squares where a piece\n    can be placed such that it cannot be captured by any of the existing pieces.\n    \n    The rule for capturing is essentially the movement of a knight in chess.\n    A square (i, j) is invalid if:\n    1. It is occupied by one of the M existing pieces.\n    2. It is one of the 8 positions reachable by an existing piece by a knight move.\n    \n    The problem asks for the number of squares in an N x N grid that are not \n    occupied and not reachable by an existing piece's knight move.\n    \n    Complexity:\n    - Time: O(M), where M is the number of existing pieces.\n    - Space: O(M), to store the set of invalid squares.\n    \"\"\"\n    \n    # Reading input from stdin\n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    \n    N = int(input_data[0])\n    M = int(input_data[1])\n    \n    pieces = []\n    idx = 2\n    for _ in range(M):\n        a = int(input_data[idx])\n        b = int(input_data[idx+1])\n        pieces.append((a, b))\n        idx += 2\n    \n    # A set to store all invalid squares (those occupied or reachable by an existing piece).\n    # To save memory and speed up calculations, we pack (r, c) into a single integer.\n    # Using N+1 as the multiplier ensures uniqueness.\n    multiplier = N + 1\n    excluded_squares = set()\n    \n    # Knight's movement relative offsets\n    knight_moves = [\n        (2, 1), (2, -1), (-2, 1), (-2, -1),\n        (1, 2), (1, -2), (-1, 2), (-1, -2)\n    ]\n    \n    for a, b in pieces:\n        # Add the occupied square itself\n        excluded_squares.add(a * multiplier + b)\n        \n        # For each piece, calculate the 8 squares it could capture\n        for dr, dc in knight_moves:\n            r, c = a + dr, b + dc\n            # Only add the square if it is within the grid boundaries\n            if 1 <= r <= N and 1 <= c <= N:\n                excluded_squares.add(r * multiplier + c)\n                \n    # The number of valid squares is the total number of squares (N*N) \n    # minus the number of unique invalid squares.\n    ans = N * N - len(excluded_squares)\n    \n    # Print the result to stdout\n    sys.stdout.write(str(ans) + '\\n')\n\nif __name__ == \"__main__\":\n    solve()\n\n",
+ "tests": [
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11877107620239258
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.586440086364746
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.41037774085998535
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.9623305797576904
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.2619655132293701
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.4601454734802246
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.120974540710449
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.8164942264556885
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.7486398220062256
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.6395397186279297
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.7660231590270996
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1292722225189209
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.3065369129180908
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.211545467376709
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1274399757385254
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.3131794929504395
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.2321734428405762
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.6634881496429443
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.2242119312286377
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12562227249145508
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.3647587299346924
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.5351784229278564
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.0787413120269775
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13530635833740234
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12847447395324707
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.7270636558532715
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1382439136505127
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.7492892742156982
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1403942108154297
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12781333923339844
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.473886251449585
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.18423247337341309
+  }
+ ]
+}

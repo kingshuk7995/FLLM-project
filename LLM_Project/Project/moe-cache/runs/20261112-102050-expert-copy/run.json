@@ -1,0 +1,14 @@
+{
+ "run_id": "20261112-102050-expert-copy",
+ "argv": [
+  "tools/time_expert_copy.py"
+ ],
+ "git": "unknown",
+ "config": {
+  "results": "D:\\LLM_Project\\Project\\moe-cache\\runs\\20261110-142744-ours-ollama\\results.json",
+  "repeats": 500,
+  "pool": 64,
+  "expert_bytes": 3345408
+ },
+ "started": 1794459051.197848
+}

@@ -1,0 +1,260 @@
+{"problem_id": "abc305_a", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "abc305_a__s1.npz", "split": "eval", "tokens": 3442}
+{"problem_id": "abc356_b", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "abc356_b__s0.npz", "split": "eval", "tokens": 3656}
+{"problem_id": "abc305_a", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "abc305_a__s2.npz", "split": "eval", "tokens": 3415}
+{"problem_id": "abc356_b", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "abc356_b__s1.npz", "split": "eval", "tokens": 3558}
+{"problem_id": "abc305_a", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "abc305_a__s3.npz", "split": "eval", "tokens": 3598}
+{"problem_id": "abc305_a", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "abc305_a__s0.npz", "split": "eval", "tokens": 3494}
+{"problem_id": "abc356_b", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "abc356_b__s2.npz", "split": "eval", "tokens": 3578}
+{"problem_id": "abc356_b", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "abc356_b__s3.npz", "split": "eval", "tokens": 3646}
+{"problem_id": "abc325_a", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "abc325_a__s0.npz", "split": "eval", "tokens": 2625}
+{"problem_id": "abc302_d", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "abc302_d__s3.npz", "split": "eval", "tokens": 3967}
+{"problem_id": "abc381_e", "sample": 0, "difficulty": "hard", "verdict": "no code", "file": "abc381_e__s0.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "2831", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "2831__s2.npz", "split": "eval", "tokens": 3482}
+{"problem_id": "3438", "sample": 1, "difficulty": "hard", "verdict": "AC", "file": "3438__s1.npz", "split": "eval", "tokens": 3914}
+{"problem_id": "3219", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "3219__s3.npz", "split": "eval", "tokens": 3723}
+{"problem_id": "abc327_b", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "abc327_b__s2.npz", "split": "eval", "tokens": 3508}
+{"problem_id": "abc364_b", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "abc364_b__s2.npz", "split": "eval", "tokens": 3729}
+{"problem_id": "abc397_a", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "abc397_a__s0.npz", "split": "eval", "tokens": 2492}
+{"problem_id": "abc325_a", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "abc325_a__s1.npz", "split": "eval", "tokens": 1298}
+{"problem_id": "1899_D", "sample": 2, "difficulty": "hard", "verdict": "AC", "file": "1899_D__s2.npz", "split": "eval", "tokens": 3999}
+{"problem_id": "abc381_e", "sample": 3, "difficulty": "hard", "verdict": "no code", "file": "abc381_e__s3.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "1873_D", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "1873_D__s3.npz", "split": "eval", "tokens": 3694}
+{"problem_id": "abc364_b", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "abc364_b__s3.npz", "split": "eval", "tokens": 3709}
+{"problem_id": "abc359_b", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "abc359_b__s3.npz", "split": "eval", "tokens": 3163}
+{"problem_id": "abc374_f", "sample": 1, "difficulty": "hard", "verdict": "AC", "file": "abc374_f__s1.npz", "split": "eval", "tokens": 3819}
+{"problem_id": "2977", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "2977__s0.npz", "split": "eval", "tokens": 3344}
+{"problem_id": "3219", "sample": 2, "difficulty": "medium", "verdict": "AC", "file": "3219__s2.npz", "split": "eval", "tokens": 3807}
+{"problem_id": "abc397_a", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "abc397_a__s2.npz", "split": "eval", "tokens": 1981}
+{"problem_id": "abc377_c", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "abc377_c__s3.npz", "split": "eval", "tokens": 3945}
+{"problem_id": "1873_D", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "1873_D__s2.npz", "split": "eval", "tokens": 3667}
+{"problem_id": "abc381_e", "sample": 2, "difficulty": "hard", "verdict": "no code", "file": "abc381_e__s2.npz", "split": "eval", "tokens": 4636}
+{"problem_id": "abc334_d", "sample": 3, "difficulty": "medium", "verdict": "no code", "file": "abc334_d__s3.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "1899_A", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "1899_A__s0.npz", "split": "eval", "tokens": 3829}
+{"problem_id": "abc327_b", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "abc327_b__s0.npz", "split": "eval", "tokens": 3079}
+{"problem_id": "3411", "sample": 1, "difficulty": "hard", "verdict": "AC", "file": "3411__s1.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc362_c", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "abc362_c__s1.npz", "split": "eval", "tokens": 3702}
+{"problem_id": "abc359_a", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "abc359_a__s0.npz", "split": "eval", "tokens": 3485}
+{"problem_id": "abc385_b", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "abc385_b__s0.npz", "split": "eval", "tokens": 3726}
+{"problem_id": "abc363_c", "sample": 1, "difficulty": "medium", "verdict": "TLE", "file": "abc363_c__s1.npz", "split": "eval", "tokens": 3867}
+{"problem_id": "2831", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "2831__s3.npz", "split": "eval", "tokens": 3441}
+{"problem_id": "abc362_c", "sample": 2, "difficulty": "medium", "verdict": "AC", "file": "abc362_c__s2.npz", "split": "eval", "tokens": 3796}
+{"problem_id": "abc377_c", "sample": 0, "difficulty": "medium", "verdict": "AC", "file": "abc377_c__s0.npz", "split": "eval", "tokens": 3787}
+{"problem_id": "abc330_c", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "abc330_c__s1.npz", "split": "eval", "tokens": 3891}
+{"problem_id": "abc363_c", "sample": 3, "difficulty": "medium", "verdict": "TLE", "file": "abc363_c__s3.npz", "split": "eval", "tokens": 3612}
+{"problem_id": "abc330_c", "sample": 2, "difficulty": "medium", "verdict": "AC", "file": "abc330_c__s2.npz", "split": "eval", "tokens": 3868}
+{"problem_id": "abc301_e", "sample": 1, "difficulty": "hard", "verdict": "AC", "file": "abc301_e__s1.npz", "split": "eval", "tokens": 4383}
+{"problem_id": "abc325_a", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "abc325_a__s2.npz", "split": "eval", "tokens": 3098}
+{"problem_id": "2831", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "2831__s1.npz", "split": "eval", "tokens": 1997}
+{"problem_id": "abc385_b", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "abc385_b__s3.npz", "split": "eval", "tokens": 3784}
+{"problem_id": "3219", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "3219__s1.npz", "split": "eval", "tokens": 3655}
+{"problem_id": "abc362_c", "sample": 0, "difficulty": "medium", "verdict": "AC", "file": "abc362_c__s0.npz", "split": "eval", "tokens": 3728}
+{"problem_id": "abc395_a", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "abc395_a__s0.npz", "split": "eval", "tokens": 1799}
+{"problem_id": "abc369_e", "sample": 3, "difficulty": "hard", "verdict": "no code", "file": "abc369_e__s3.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc363_c", "sample": 0, "difficulty": "medium", "verdict": "TLE", "file": "abc363_c__s0.npz", "split": "eval", "tokens": 3635}
+{"problem_id": "abc394_e", "sample": 2, "difficulty": "hard", "verdict": "AC", "file": "abc394_e__s2.npz", "split": "eval", "tokens": 3980}
+{"problem_id": "3768", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "3768__s3.npz", "split": "eval", "tokens": 3544}
+{"problem_id": "2977", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "2977__s3.npz", "split": "eval", "tokens": 2459}
+{"problem_id": "1899_A", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "1899_A__s2.npz", "split": "eval", "tokens": 3753}
+{"problem_id": "abc340_d", "sample": 1, "difficulty": "hard", "verdict": "AC", "file": "abc340_d__s1.npz", "split": "eval", "tokens": 3911}
+{"problem_id": "abc374_f", "sample": 3, "difficulty": "hard", "verdict": "AC", "file": "abc374_f__s3.npz", "split": "eval", "tokens": 3919}
+{"problem_id": "abc359_b", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "abc359_b__s0.npz", "split": "eval", "tokens": 2457}
+{"problem_id": "abc330_c", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "abc330_c__s3.npz", "split": "eval", "tokens": 3812}
+{"problem_id": "3219", "sample": 0, "difficulty": "medium", "verdict": "AC", "file": "3219__s0.npz", "split": "eval", "tokens": 4145}
+{"problem_id": "abc395_a", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "abc395_a__s1.npz", "split": "eval", "tokens": 2657}
+{"problem_id": "abc395_a", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "abc395_a__s3.npz", "split": "eval", "tokens": 3068}
+{"problem_id": "3768", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "3768__s2.npz", "split": "eval", "tokens": 3090}
+{"problem_id": "3438", "sample": 2, "difficulty": "hard", "verdict": "AC", "file": "3438__s2.npz", "split": "eval", "tokens": 4071}
+{"problem_id": "abc397_a", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "abc397_a__s3.npz", "split": "eval", "tokens": 2010}
+{"problem_id": "3411", "sample": 0, "difficulty": "hard", "verdict": "WA", "file": "3411__s0.npz", "split": "eval", "tokens": 4141}
+{"problem_id": "3438", "sample": 0, "difficulty": "hard", "verdict": "AC", "file": "3438__s0.npz", "split": "eval", "tokens": 4058}
+{"problem_id": "abc302_d", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "abc302_d__s1.npz", "split": "eval", "tokens": 3919}
+{"problem_id": "1899_D", "sample": 0, "difficulty": "hard", "verdict": "AC", "file": "1899_D__s0.npz", "split": "eval", "tokens": 3886}
+{"problem_id": "abc364_b", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "abc364_b__s0.npz", "split": "eval", "tokens": 3769}
+{"problem_id": "3438", "sample": 3, "difficulty": "hard", "verdict": "AC", "file": "3438__s3.npz", "split": "eval", "tokens": 3850}
+{"problem_id": "1873_D", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "1873_D__s0.npz", "split": "eval", "tokens": 3695}
+{"problem_id": "abc330_d", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "abc330_d__s3.npz", "split": "eval", "tokens": 3930}
+{"problem_id": "1899_D", "sample": 3, "difficulty": "hard", "verdict": "AC", "file": "1899_D__s3.npz", "split": "eval", "tokens": 4020}
+{"problem_id": "abc394_e", "sample": 3, "difficulty": "hard", "verdict": "no code", "file": "abc394_e__s3.npz", "split": "eval", "tokens": 4634}
+{"problem_id": "abc359_b", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "abc359_b__s2.npz", "split": "eval", "tokens": 3710}
+{"problem_id": "1873_D", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "1873_D__s1.npz", "split": "eval", "tokens": 3622}
+{"problem_id": "abc395_a", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "abc395_a__s2.npz", "split": "eval", "tokens": 2209}
+{"problem_id": "1899_A", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "1899_A__s3.npz", "split": "eval", "tokens": 3952}
+{"problem_id": "abc330_c", "sample": 0, "difficulty": "medium", "verdict": "AC", "file": "abc330_c__s0.npz", "split": "eval", "tokens": 3979}
+{"problem_id": "abc334_d", "sample": 2, "difficulty": "medium", "verdict": "AC", "file": "abc334_d__s2.npz", "split": "eval", "tokens": 3902}
+{"problem_id": "abc340_d", "sample": 2, "difficulty": "hard", "verdict": "AC", "file": "abc340_d__s2.npz", "split": "eval", "tokens": 3849}
+{"problem_id": "abc385_b", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "abc385_b__s2.npz", "split": "eval", "tokens": 3711}
+{"problem_id": "abc359_b", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "abc359_b__s1.npz", "split": "eval", "tokens": 3537}
+{"problem_id": "3411", "sample": 2, "difficulty": "hard", "verdict": "no code", "file": "3411__s2.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc302_d", "sample": 0, "difficulty": "medium", "verdict": "AC", "file": "abc302_d__s0.npz", "split": "eval", "tokens": 3926}
+{"problem_id": "abc397_a", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "abc397_a__s1.npz", "split": "eval", "tokens": 1522}
+{"problem_id": "abc359_a", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "abc359_a__s2.npz", "split": "eval", "tokens": 3517}
+{"problem_id": "abc340_d", "sample": 3, "difficulty": "hard", "verdict": "AC", "file": "abc340_d__s3.npz", "split": "eval", "tokens": 3795}
+{"problem_id": "abc327_b", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "abc327_b__s3.npz", "split": "eval", "tokens": 3471}
+{"problem_id": "abc302_d", "sample": 2, "difficulty": "medium", "verdict": "AC", "file": "abc302_d__s2.npz", "split": "eval", "tokens": 3756}
+{"problem_id": "abc394_e", "sample": 0, "difficulty": "hard", "verdict": "AC", "file": "abc394_e__s0.npz", "split": "eval", "tokens": 3957}
+{"problem_id": "1899_D", "sample": 1, "difficulty": "hard", "verdict": "AC", "file": "1899_D__s1.npz", "split": "eval", "tokens": 4032}
+{"problem_id": "abc330_d", "sample": 0, "difficulty": "medium", "verdict": "AC", "file": "abc330_d__s0.npz", "split": "eval", "tokens": 3865}
+{"problem_id": "abc377_c", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "abc377_c__s1.npz", "split": "eval", "tokens": 3859}
+{"problem_id": "abc362_c", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "abc362_c__s3.npz", "split": "eval", "tokens": 3774}
+{"problem_id": "2977", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "2977__s2.npz", "split": "eval", "tokens": 1420}
+{"problem_id": "abc364_b", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "abc364_b__s1.npz", "split": "eval", "tokens": 3616}
+{"problem_id": "abc363_c", "sample": 2, "difficulty": "medium", "verdict": "TLE", "file": "abc363_c__s2.npz", "split": "eval", "tokens": 3758}
+{"problem_id": "abc301_e", "sample": 3, "difficulty": "hard", "verdict": "AC", "file": "abc301_e__s3.npz", "split": "eval", "tokens": 4259}
+{"problem_id": "3768", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "3768__s0.npz", "split": "eval", "tokens": 3329}
+{"problem_id": "abc359_a", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "abc359_a__s3.npz", "split": "eval", "tokens": 1184}
+{"problem_id": "abc359_a", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "abc359_a__s1.npz", "split": "eval", "tokens": 2920}
+{"problem_id": "abc369_e", "sample": 0, "difficulty": "hard", "verdict": "no code", "file": "abc369_e__s0.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc340_d", "sample": 0, "difficulty": "hard", "verdict": "AC", "file": "abc340_d__s0.npz", "split": "eval", "tokens": 3827}
+{"problem_id": "abc301_e", "sample": 0, "difficulty": "hard", "verdict": "AC", "file": "abc301_e__s0.npz", "split": "eval", "tokens": 4438}
+{"problem_id": "abc374_f", "sample": 2, "difficulty": "hard", "verdict": "no code", "file": "abc374_f__s2.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc334_d", "sample": 0, "difficulty": "medium", "verdict": "AC", "file": "abc334_d__s0.npz", "split": "eval", "tokens": 4140}
+{"problem_id": "2831", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "2831__s0.npz", "split": "eval", "tokens": 3247}
+{"problem_id": "abc330_d", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "abc330_d__s1.npz", "split": "eval", "tokens": 3888}
+{"problem_id": "abc381_e", "sample": 1, "difficulty": "hard", "verdict": "no code", "file": "abc381_e__s1.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "2977", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "2977__s1.npz", "split": "eval", "tokens": 1282}
+{"problem_id": "abc377_c", "sample": 2, "difficulty": "medium", "verdict": "AC", "file": "abc377_c__s2.npz", "split": "eval", "tokens": 3711}
+{"problem_id": "3411", "sample": 3, "difficulty": "hard", "verdict": "no code", "file": "3411__s3.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc394_e", "sample": 1, "difficulty": "hard", "verdict": "AC", "file": "abc394_e__s1.npz", "split": "eval", "tokens": 4042}
+{"problem_id": "abc301_e", "sample": 2, "difficulty": "hard", "verdict": "AC", "file": "abc301_e__s2.npz", "split": "eval", "tokens": 4425}
+{"problem_id": "abc330_d", "sample": 2, "difficulty": "medium", "verdict": "AC", "file": "abc330_d__s2.npz", "split": "eval", "tokens": 3789}
+{"problem_id": "abc374_f", "sample": 0, "difficulty": "hard", "verdict": "no code", "file": "abc374_f__s0.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "3768", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "3768__s1.npz", "split": "eval", "tokens": 3375}
+{"problem_id": "abc325_a", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "abc325_a__s3.npz", "split": "eval", "tokens": 1350}
+{"problem_id": "abc327_b", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "abc327_b__s1.npz", "split": "eval", "tokens": 3692}
+{"problem_id": "abc334_d", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "abc334_d__s1.npz", "split": "eval", "tokens": 3878}
+{"problem_id": "1899_A", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "1899_A__s1.npz", "split": "eval", "tokens": 3792}
+{"problem_id": "abc369_e", "sample": 1, "difficulty": "hard", "verdict": "TLE", "file": "abc369_e__s1.npz", "split": "eval", "tokens": 4578}
+{"problem_id": "abc385_b", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "abc385_b__s1.npz", "split": "eval", "tokens": 3754}
+{"problem_id": "abc369_e", "sample": 2, "difficulty": "hard", "verdict": "no code", "file": "abc369_e__s2.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "3686", "sample": 0, "difficulty": "medium", "verdict": "TLE", "file": "3686__s0.npz", "split": "eval", "tokens": 3971}
+{"problem_id": "abc328_c", "sample": 0, "difficulty": "medium", "verdict": "no code", "file": "abc328_c__s0.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "3184", "sample": 3, "difficulty": "hard", "verdict": "AC", "file": "3184__s3.npz", "split": "eval", "tokens": 4288}
+{"problem_id": "3717", "sample": 3, "difficulty": "hard", "verdict": "no code", "file": "3717__s3.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "3190", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "3190__s1.npz", "split": "eval", "tokens": 3894}
+{"problem_id": "3190", "sample": 0, "difficulty": "medium", "verdict": "AC", "file": "3190__s0.npz", "split": "eval", "tokens": 3766}
+{"problem_id": "abc393_d", "sample": 3, "difficulty": "hard", "verdict": "AC", "file": "abc393_d__s3.npz", "split": "eval", "tokens": 3731}
+{"problem_id": "abc393_d", "sample": 2, "difficulty": "hard", "verdict": "AC", "file": "abc393_d__s2.npz", "split": "eval", "tokens": 3943}
+{"problem_id": "3426", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "3426__s2.npz", "split": "eval", "tokens": 2755}
+{"problem_id": "3450", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "3450__s3.npz", "split": "eval", "tokens": 3780}
+{"problem_id": "3093", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "3093__s0.npz", "split": "eval", "tokens": 1811}
+{"problem_id": "abc306_d", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "abc306_d__s3.npz", "split": "eval", "tokens": 4258}
+{"problem_id": "abc392_g", "sample": 1, "difficulty": "hard", "verdict": "no code", "file": "abc392_g__s1.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "3720", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "3720__s3.npz", "split": "eval", "tokens": 3895}
+{"problem_id": "arc193_a", "sample": 2, "difficulty": "hard", "verdict": "no code", "file": "arc193_a__s2.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc318_e", "sample": 0, "difficulty": "hard", "verdict": "AC", "file": "abc318_e__s0.npz", "split": "eval", "tokens": 3835}
+{"problem_id": "abc367_f", "sample": 0, "difficulty": "hard", "verdict": "AC", "file": "abc367_f__s0.npz", "split": "eval", "tokens": 4006}
+{"problem_id": "3616", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "3616__s2.npz", "split": "eval", "tokens": 4348}
+{"problem_id": "3387", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "3387__s3.npz", "split": "eval", "tokens": 3733}
+{"problem_id": "3507", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "3507__s3.npz", "split": "eval", "tokens": 3852}
+{"problem_id": "3720", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "3720__s1.npz", "split": "eval", "tokens": 4179}
+{"problem_id": "3426", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "3426__s1.npz", "split": "eval", "tokens": 1339}
+{"problem_id": "3190", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "3190__s3.npz", "split": "eval", "tokens": 3741}
+{"problem_id": "abc390_c", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "abc390_c__s3.npz", "split": "eval", "tokens": 3856}
+{"problem_id": "3045", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "3045__s2.npz", "split": "eval", "tokens": 3772}
+{"problem_id": "arc193_a", "sample": 3, "difficulty": "hard", "verdict": "no code", "file": "arc193_a__s3.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc306_d", "sample": 0, "difficulty": "medium", "verdict": "AC", "file": "abc306_d__s0.npz", "split": "eval", "tokens": 4183}
+{"problem_id": "3495", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "3495__s3.npz", "split": "eval", "tokens": 3653}
+{"problem_id": "3511", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "3511__s0.npz", "split": "eval", "tokens": 2095}
+{"problem_id": "3426", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "3426__s3.npz", "split": "eval", "tokens": 1687}
+{"problem_id": "3450", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "3450__s1.npz", "split": "eval", "tokens": 3581}
+{"problem_id": "3511", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "3511__s2.npz", "split": "eval", "tokens": 2105}
+{"problem_id": "3717", "sample": 0, "difficulty": "hard", "verdict": "no code", "file": "3717__s0.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc326_c", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "abc326_c__s1.npz", "split": "eval", "tokens": 3539}
+{"problem_id": "3387", "sample": 1, "difficulty": "medium", "verdict": "no code", "file": "3387__s1.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc328_c", "sample": 2, "difficulty": "medium", "verdict": "no code", "file": "abc328_c__s2.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "2754", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "2754__s1.npz", "split": "eval", "tokens": 3483}
+{"problem_id": "abc393_d", "sample": 0, "difficulty": "hard", "verdict": "AC", "file": "abc393_d__s0.npz", "split": "eval", "tokens": 3918}
+{"problem_id": "abc388_b", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "abc388_b__s1.npz", "split": "eval", "tokens": 2155}
+{"problem_id": "abc318_d", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "abc318_d__s3.npz", "split": "eval", "tokens": 3759}
+{"problem_id": "arc193_a", "sample": 0, "difficulty": "hard", "verdict": "no code", "file": "arc193_a__s0.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc392_g", "sample": 2, "difficulty": "hard", "verdict": "no code", "file": "abc392_g__s2.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "3717", "sample": 2, "difficulty": "hard", "verdict": "no code", "file": "3717__s2.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "3543", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "3543__s2.npz", "split": "eval", "tokens": 3493}
+{"problem_id": "abc381_b", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "abc381_b__s2.npz", "split": "eval", "tokens": 3470}
+{"problem_id": "abc335_a", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "abc335_a__s1.npz", "split": "eval", "tokens": 2748}
+{"problem_id": "abc388_b", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "abc388_b__s0.npz", "split": "eval", "tokens": 3543}
+{"problem_id": "3495", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "3495__s1.npz", "split": "eval", "tokens": 3556}
+{"problem_id": "abc335_a", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "abc335_a__s2.npz", "split": "eval", "tokens": 1142}
+{"problem_id": "3720", "sample": 0, "difficulty": "medium", "verdict": "AC", "file": "3720__s0.npz", "split": "eval", "tokens": 3770}
+{"problem_id": "abc310_a", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "abc310_a__s3.npz", "split": "eval", "tokens": 2987}
+{"problem_id": "abc399_f", "sample": 1, "difficulty": "hard", "verdict": "AC", "file": "abc399_f__s1.npz", "split": "eval", "tokens": 4267}
+{"problem_id": "abc306_d", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "abc306_d__s1.npz", "split": "eval", "tokens": 4228}
+{"problem_id": "3616", "sample": 3, "difficulty": "easy", "verdict": "no code", "file": "3616__s3.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "3387", "sample": 2, "difficulty": "medium", "verdict": "no code", "file": "3387__s2.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "3495", "sample": 0, "difficulty": "medium", "verdict": "AC", "file": "3495__s0.npz", "split": "eval", "tokens": 3729}
+{"problem_id": "abc399_f", "sample": 2, "difficulty": "hard", "verdict": "no code", "file": "abc399_f__s2.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "3686", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "3686__s1.npz", "split": "eval", "tokens": 4076}
+{"problem_id": "abc388_b", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "abc388_b__s2.npz", "split": "eval", "tokens": 2415}
+{"problem_id": "abc318_e", "sample": 3, "difficulty": "hard", "verdict": "AC", "file": "abc318_e__s3.npz", "split": "eval", "tokens": 4056}
+{"problem_id": "abc388_b", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "abc388_b__s3.npz", "split": "eval", "tokens": 2021}
+{"problem_id": "abc306_d", "sample": 2, "difficulty": "medium", "verdict": "AC", "file": "abc306_d__s2.npz", "split": "eval", "tokens": 4073}
+{"problem_id": "3093", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "3093__s2.npz", "split": "eval", "tokens": 2352}
+{"problem_id": "abc390_c", "sample": 0, "difficulty": "medium", "verdict": "no code", "file": "abc390_c__s0.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc393_d", "sample": 1, "difficulty": "hard", "verdict": "AC", "file": "abc393_d__s1.npz", "split": "eval", "tokens": 3824}
+{"problem_id": "2754", "sample": 0, "difficulty": "medium", "verdict": "AC", "file": "2754__s0.npz", "split": "eval", "tokens": 3406}
+{"problem_id": "3045", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "3045__s1.npz", "split": "eval", "tokens": 3916}
+{"problem_id": "3190", "sample": 2, "difficulty": "medium", "verdict": "AC", "file": "3190__s2.npz", "split": "eval", "tokens": 3712}
+{"problem_id": "2915", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "2915__s1.npz", "split": "eval", "tokens": 3660}
+{"problem_id": "3045", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "3045__s0.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc367_f", "sample": 3, "difficulty": "hard", "verdict": "AC", "file": "abc367_f__s3.npz", "split": "eval", "tokens": 4146}
+{"problem_id": "2754", "sample": 2, "difficulty": "medium", "verdict": "AC", "file": "2754__s2.npz", "split": "eval", "tokens": 3547}
+{"problem_id": "abc381_b", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "abc381_b__s0.npz", "split": "eval", "tokens": 3224}
+{"problem_id": "3093", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "3093__s1.npz", "split": "eval", "tokens": 2101}
+{"problem_id": "3717", "sample": 1, "difficulty": "hard", "verdict": "no code", "file": "3717__s1.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc390_d", "sample": 2, "difficulty": "medium", "verdict": "TLE", "file": "abc390_d__s2.npz", "split": "eval", "tokens": 3738}
+{"problem_id": "abc318_d", "sample": 0, "difficulty": "medium", "verdict": "WA", "file": "abc318_d__s0.npz", "split": "eval", "tokens": 3909}
+{"problem_id": "abc381_b", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "abc381_b__s1.npz", "split": "eval", "tokens": 3539}
+{"problem_id": "3495", "sample": 2, "difficulty": "medium", "verdict": "AC", "file": "3495__s2.npz", "split": "eval", "tokens": 3744}
+{"problem_id": "abc390_d", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "abc390_d__s1.npz", "split": "eval", "tokens": 3761}
+{"problem_id": "3184", "sample": 2, "difficulty": "hard", "verdict": "AC", "file": "3184__s2.npz", "split": "eval", "tokens": 4274}
+{"problem_id": "abc326_c", "sample": 2, "difficulty": "medium", "verdict": "AC", "file": "abc326_c__s2.npz", "split": "eval", "tokens": 3747}
+{"problem_id": "2915", "sample": 2, "difficulty": "medium", "verdict": "AC", "file": "2915__s2.npz", "split": "eval", "tokens": 3690}
+{"problem_id": "3507", "sample": 2, "difficulty": "medium", "verdict": "AC", "file": "3507__s2.npz", "split": "eval", "tokens": 3783}
+{"problem_id": "abc310_a", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "abc310_a__s1.npz", "split": "eval", "tokens": 3648}
+{"problem_id": "abc318_d", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "abc318_d__s1.npz", "split": "eval", "tokens": 3970}
+{"problem_id": "3543", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "3543__s1.npz", "split": "eval", "tokens": 3705}
+{"problem_id": "abc328_c", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "abc328_c__s3.npz", "split": "eval", "tokens": 4543}
+{"problem_id": "abc326_c", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "abc326_c__s3.npz", "split": "eval", "tokens": 3605}
+{"problem_id": "3720", "sample": 2, "difficulty": "medium", "verdict": "AC", "file": "3720__s2.npz", "split": "eval", "tokens": 3764}
+{"problem_id": "abc328_c", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "abc328_c__s1.npz", "split": "eval", "tokens": 3767}
+{"problem_id": "abc399_f", "sample": 0, "difficulty": "hard", "verdict": "AC", "file": "abc399_f__s0.npz", "split": "eval", "tokens": 4368}
+{"problem_id": "3543", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "3543__s3.npz", "split": "eval", "tokens": 3458}
+{"problem_id": "3507", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "3507__s1.npz", "split": "eval", "tokens": 3834}
+{"problem_id": "abc318_d", "sample": 2, "difficulty": "medium", "verdict": "AC", "file": "abc318_d__s2.npz", "split": "eval", "tokens": 3735}
+{"problem_id": "abc367_f", "sample": 2, "difficulty": "hard", "verdict": "AC", "file": "abc367_f__s2.npz", "split": "eval", "tokens": 4059}
+{"problem_id": "2915", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "2915__s3.npz", "split": "eval", "tokens": 3730}
+{"problem_id": "3045", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "3045__s3.npz", "split": "eval", "tokens": 3705}
+{"problem_id": "3450", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "3450__s2.npz", "split": "eval", "tokens": 3800}
+{"problem_id": "abc381_b", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "abc381_b__s3.npz", "split": "eval", "tokens": 3438}
+{"problem_id": "abc335_a", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "abc335_a__s3.npz", "split": "eval", "tokens": 3118}
+{"problem_id": "abc318_e", "sample": 2, "difficulty": "hard", "verdict": "AC", "file": "abc318_e__s2.npz", "split": "eval", "tokens": 4086}
+{"problem_id": "3543", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "3543__s0.npz", "split": "eval", "tokens": 3450}
+{"problem_id": "arc193_a", "sample": 1, "difficulty": "hard", "verdict": "no code", "file": "arc193_a__s1.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "3686", "sample": 2, "difficulty": "medium", "verdict": "TLE", "file": "3686__s2.npz", "split": "eval", "tokens": 3897}
+{"problem_id": "3184", "sample": 0, "difficulty": "hard", "verdict": "AC", "file": "3184__s0.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "3616", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "3616__s0.npz", "split": "eval", "tokens": 3978}
+{"problem_id": "3511", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "3511__s3.npz", "split": "eval", "tokens": 2573}
+{"problem_id": "3426", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "3426__s0.npz", "split": "eval", "tokens": 3392}
+{"problem_id": "3093", "sample": 3, "difficulty": "easy", "verdict": "AC", "file": "3093__s3.npz", "split": "eval", "tokens": 2918}
+{"problem_id": "3387", "sample": 0, "difficulty": "medium", "verdict": "AC", "file": "3387__s0.npz", "split": "eval", "tokens": 4402}
+{"problem_id": "abc390_d", "sample": 0, "difficulty": "medium", "verdict": "TLE", "file": "abc390_d__s0.npz", "split": "eval", "tokens": 3915}
+{"problem_id": "abc390_d", "sample": 3, "difficulty": "medium", "verdict": "TLE", "file": "abc390_d__s3.npz", "split": "eval", "tokens": 3842}
+{"problem_id": "3686", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "3686__s3.npz", "split": "eval", "tokens": 4300}
+{"problem_id": "abc390_c", "sample": 1, "difficulty": "medium", "verdict": "AC", "file": "abc390_c__s1.npz", "split": "eval", "tokens": 3927}
+{"problem_id": "abc392_g", "sample": 3, "difficulty": "hard", "verdict": "no code", "file": "abc392_g__s3.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "3616", "sample": 1, "difficulty": "easy", "verdict": "no code", "file": "3616__s1.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "2915", "sample": 0, "difficulty": "medium", "verdict": "AC", "file": "2915__s0.npz", "split": "eval", "tokens": 3787}
+{"problem_id": "abc335_a", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "abc335_a__s0.npz", "split": "eval", "tokens": 2072}
+{"problem_id": "2754", "sample": 3, "difficulty": "medium", "verdict": "AC", "file": "2754__s3.npz", "split": "eval", "tokens": 3431}
+{"problem_id": "abc399_f", "sample": 3, "difficulty": "hard", "verdict": "AC", "file": "abc399_f__s3.npz", "split": "eval", "tokens": 4028}
+{"problem_id": "abc390_c", "sample": 2, "difficulty": "medium", "verdict": "no code", "file": "abc390_c__s2.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc310_a", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "abc310_a__s0.npz", "split": "eval", "tokens": 3580}
+{"problem_id": "3184", "sample": 1, "difficulty": "hard", "verdict": "AC", "file": "3184__s1.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc326_c", "sample": 0, "difficulty": "medium", "verdict": "AC", "file": "abc326_c__s0.npz", "split": "eval", "tokens": 3657}
+{"problem_id": "3450", "sample": 0, "difficulty": "easy", "verdict": "AC", "file": "3450__s0.npz", "split": "eval", "tokens": 2605}
+{"problem_id": "abc367_f", "sample": 1, "difficulty": "hard", "verdict": "AC", "file": "abc367_f__s1.npz", "split": "eval", "tokens": 4035}
+{"problem_id": "3507", "sample": 0, "difficulty": "medium", "verdict": "AC", "file": "3507__s0.npz", "split": "eval", "tokens": 3872}
+{"problem_id": "abc318_e", "sample": 1, "difficulty": "hard", "verdict": "AC", "file": "abc318_e__s1.npz", "split": "eval", "tokens": 3855}
+{"problem_id": "abc392_g", "sample": 0, "difficulty": "hard", "verdict": "no code", "file": "abc392_g__s0.npz", "split": "eval", "tokens": 4635}
+{"problem_id": "abc310_a", "sample": 2, "difficulty": "easy", "verdict": "AC", "file": "abc310_a__s2.npz", "split": "eval", "tokens": 2597}
+{"problem_id": "3511", "sample": 1, "difficulty": "easy", "verdict": "AC", "file": "3511__s1.npz", "split": "eval", "tokens": 3304}

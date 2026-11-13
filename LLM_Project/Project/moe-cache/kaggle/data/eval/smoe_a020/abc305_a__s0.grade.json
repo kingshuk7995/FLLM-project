@@ -1,0 +1,58 @@
+{
+ "verdict": "AC",
+ "all": {
+  "total": 7,
+  "passed": 7,
+  "pass_all": true
+ },
+ "private": {
+  "total": 7,
+  "passed": 7,
+  "pass_all": true
+ },
+ "public": {
+  "total": 0,
+  "passed": 0,
+  "pass_all": false
+ },
+ "first_failure": null,
+ "max_test_time": 0.46569061279296875,
+ "code": "import sys\n\ndef solve():\n    \"\"\"\n    Problem Summary:\n    - Course length: 100 km.\n    - Water stations are at positions 0, 5, 10, ..., 100.\n    - Takahashi is at position N.\n    - Find the nearest water station position.\n    - It is guaranteed that the nearest water station is unique.\n    \"\"\"\n    # Read input from standard input\n    line = sys.stdin.readline()\n    if not line:\n        return\n    \n    try:\n        n = int(line.strip())\n    except ValueError:\n        return\n\n    # A water station is at every multiple of 5.\n    # The two nearest multiples of 5 to N are:\n    # 1. The largest multiple of 5 less than or equal to N.\n    # 2. The smallest multiple of 5 greater than or equal to N.\n    \n    lower_station = (n // 5) * 5\n    upper_station = lower_station + 5\n    \n    # Calculate the distance to each station\n    dist_to_lower = abs(n - lower_station)\n    dist_to_upper = abs(n - upper_station)\n    \n    # Determine which station is closer.\n    # Since the problem guarantees a unique nearest station,\n    # we don't need to worry about the tie-break case (n being a midpoint).\n    # Note: In this problem, N is an integer, so N can never be exactly \n    # in the middle of two multiples of 5 (which would be something.5).\n    if dist_to_lower <= dist_to_upper:\n        # Check if lower_station is within course constraints [0, 100]\n        # Given 0 <= N <= 100, lower_station will always be >= 0.\n        # If N is a multiple of 5, dist_to_lower will be 0, returning N.\n        print(lower_station)\n    else:\n        # Check if upper_station is within course constraints [0, 100]\n        # Given N <= 100, upper_station could be 105 if N was 101-104.\n        # But N is constrained to 100, so the highest possible upper_station is 100 (if N=95-99) \n        # or 105 (if N was 101-104, but N <= 100).\n        # However, if N=100, lower_station=100 and dist_to_lower=0.\n        print(upper_station)\n\nif __name__ == \"__main__\":\n    solve()\n\n",
+ "tests": [
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.46569061279296875
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.2090754508972168
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.24668526649475098
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1236715316772461
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.39696693420410156
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12801218032836914
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12575459480285645
+  }
+ ]
+}

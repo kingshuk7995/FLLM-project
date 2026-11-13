@@ -1,0 +1,17 @@
+{
+ "run_id": "20261108-162625-gate1",
+ "argv": [
+  "tools/gate1.py",
+  "--report",
+  "../moe_offload/kaggle/lcb_results"
+ ],
+ "git": "af4efff064a368fb85d1301508b9ab86c88714e0",
+ "config": {
+  "report": "../moe_offload/kaggle/lcb_results",
+  "traces": null,
+  "fit_on": null,
+  "workers": 14,
+  "limit": 0
+ },
+ "started": 1794135385.1641781
+}

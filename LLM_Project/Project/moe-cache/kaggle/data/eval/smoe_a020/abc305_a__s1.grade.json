@@ -1,0 +1,58 @@
+{
+ "verdict": "AC",
+ "all": {
+  "total": 7,
+  "passed": 7,
+  "pass_all": true
+ },
+ "private": {
+  "total": 7,
+  "passed": 7,
+  "pass_all": true
+ },
+ "public": {
+  "total": 0,
+  "passed": 0,
+  "pass_all": false
+ },
+ "first_failure": null,
+ "max_test_time": 0.13978195190429688,
+ "code": "import sys\n\ndef solve():\n    \"\"\"\n    The problem asks for the nearest water station to Takahashi, who is at position N.\n    Water stations are located every 5 km, starting from 0 km to 100 km (0, 5, 10, ..., 100).\n    Since the input N is an integer and water stations are at multiples of 5,\n    the nearest water station will always be uniquely determined.\n    \"\"\"\n    # Reading input from standard input\n    try:\n        line = sys.stdin.read().strip()\n        if not line:\n            return\n        n = int(line)\n    except EOFError:\n        return\n    except ValueError:\n        return\n\n    # The distance from N to the previous multiple of 5 (lower station) is n % 5.\n    # The distance from N to the next multiple of 5 (upper station) is 5 - (n % 5).\n    # We simply compare these two distances.\n    \n    remainder = n % 5\n    \n    if remainder <= 2:\n        # If the remainder is 0, 1, or 2, the previous multiple (n - remainder) \n        # is closer or equal (in the case of 0) to n than the next multiple.\n        # Because N is an integer, n-remainder and n+(5-remainder) can't be equidistant.\n        print(n - remainder)\n    else:\n        # If the remainder is 3 or 4, the next multiple (n + (5 - remainder)) is closer.\n        print(n + (5 - remainder))\n\nif __name__ == \"__main__\":\n    solve()\n\n",
+ "tests": [
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12252235412597656
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13012957572937012
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12194561958312988
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12185239791870117
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1168971061706543
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13978195190429688
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12987995147705078
+  }
+ ]
+}

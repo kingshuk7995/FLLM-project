@@ -1,0 +1,26 @@
+{
+ "run_id": "20261109-095212-gate2",
+ "argv": [
+  "E:\\FLLM\\Project\\moe-cache\\moecache\\pipeline.py",
+  "phase2",
+  "--budget-h",
+  "5.5"
+ ],
+ "git": "af4efff064a368fb85d1301508b9ab86c88714e0",
+ "config": {
+  "phase": "phase2",
+  "budget_h": 5.5,
+  "report": null,
+  "only": "",
+  "limit": 0,
+  "parallel": 8,
+  "epochs": 8,
+  "traces": 15,
+  "max_tokens": 800,
+  "eps": 0.05,
+  "policy": "lru",
+  "config": null,
+  "ours": []
+ },
+ "started": 1794198132.872352
+}

@@ -1,0 +1,123 @@
+{
+ "verdict": "AC",
+ "all": {
+  "total": 20,
+  "passed": 20,
+  "pass_all": true
+ },
+ "private": {
+  "total": 20,
+  "passed": 20,
+  "pass_all": true
+ },
+ "public": {
+  "total": 0,
+  "passed": 0,
+  "pass_all": false
+ },
+ "first_failure": null,
+ "max_test_time": 0.45240330696105957,
+ "code": "import sys\n\ndef solve():\n    \"\"\"\n    Solves the problem of determining whether Takahashi has met the nutrient goals.\n    \n    Parameters:\n    - N: The number of foods eaten.\n    - M: The number of nutrient types.\n    - A: A list of M integers representing the target amount for each nutrient.\n    - X: A 2D structure (N x M) where X[i][j] is the amount of nutrient j in food i.\n    \n    Returns:\n    - \"Yes\" if all nutrient goals are met, \"No\" otherwise.\n    \"\"\"\n    \n    # Reading all input data from standard input at once for efficiency.\n    # This handles whitespaces and line breaks gracefully.\n    input_data = sys.stdin.read().split()\n    \n    if not input_data:\n        return\n    \n    # Create an iterator from the input list to process values sequentially.\n    it = iter(input_data)\n    \n    try:\n        # Read N and M\n        N = int(next(it))\n        M = int(next(it))\n        \n        # Read the goal requirements for each of the M nutrients.\n        A = []\n        for _ in range(M):\n            A.append(int(next(it)))\n            \n        # Initialize an array to track the total amount of each nutrient consumed.\n        totals = [0] * M\n        \n        # For each food eaten, iterate through each nutrient and add the amount\n        # consumed to the respective total in the `totals` list.\n        for _ in range(N):\n            for j in range(M):\n                totals[j] += int(next(it))\n        \n        # Check if the total amount of each nutrient meets the target goal.\n        # If any total is less than the goal, the condition is not satisfied.\n        all_met = True\n        for i in range(M):\n            if totals[i] < A[i]:\n                all_met = False\n                break\n                \n        # Output the result based on whether the goal was met.\n        if all_met:\n            print(\"Yes\")\n        else:\n            print(\"No\")\n            \n    except StopIteration:\n        # This handles cases where input might be malformed or ends unexpectedly.\n        pass\n\nif __name__ == '__main__':\n    solve()\n\n",
+ "tests": [
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.45240330696105957
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.20967745780944824
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1463630199432373
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13237905502319336
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13175678253173828
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.3575401306152344
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13175678253173828
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1294565200805664
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.125746488571167
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1372215747833252
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1301426887512207
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1274106502532959
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.14064407348632812
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13389253616333008
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.23827266693115234
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13697052001953125
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12474489212036133
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.396190881729126
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1256880760192871
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12324213981628418
+  }
+ ]
+}

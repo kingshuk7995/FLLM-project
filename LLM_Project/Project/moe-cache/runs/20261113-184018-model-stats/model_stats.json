@@ -1,0 +1,45 @@
+{
+ "gguf": {
+  "repo": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
+  "file": "gemma-4-26B_q4_0-it.gguf",
+  "revision": "d1c082be9cf3c8a514acf63b8761f4b41935842e",
+  "size_bytes": 14439363584
+ },
+ "meta": {
+  "gemma4.attention.head_count": 16,
+  "gemma4.attention.key_length": 512,
+  "gemma4.attention.key_length_swa": 256,
+  "gemma4.attention.layer_norm_rms_epsilon": 9.999999974752427e-07,
+  "gemma4.attention.shared_kv_layers": 0,
+  "gemma4.attention.sliding_window": 1024,
+  "gemma4.attention.value_length": 512,
+  "gemma4.attention.value_length_swa": 256,
+  "gemma4.block_count": 30,
+  "gemma4.context_length": 262144,
+  "gemma4.embedding_length": 2816,
+  "gemma4.embedding_length_per_layer_input": 0,
+  "gemma4.expert_count": 128,
+  "gemma4.expert_feed_forward_length": 704,
+  "gemma4.expert_used_count": 8,
+  "gemma4.feed_forward_length": 2112,
+  "gemma4.final_logit_softcapping": 30.0,
+  "gemma4.rope.dimension_count": 512,
+  "gemma4.rope.dimension_count_swa": 256,
+  "gemma4.rope.freq_base": 1000000.0,
+  "gemma4.rope.freq_base_swa": 10000.0
+ },
+ "params": {
+  "total": 25233142046,
+  "routed_experts": 22837985280,
+  "per_expert": 5947392,
+  "shared": 2395156766,
+  "embedding": 738197504,
+  "active_per_token": 3822530846
+ },
+ "bytes": {
+  "per_expert_q4": 3345408,
+  "per_param_q4": 0.5625,
+  "routed_experts": 12846382080,
+  "shared": 1577156728
+ }
+}

@@ -1,0 +1,183 @@
+{
+ "verdict": "AC",
+ "all": {
+  "total": 32,
+  "passed": 32,
+  "pass_all": true
+ },
+ "private": {
+  "total": 32,
+  "passed": 32,
+  "pass_all": true
+ },
+ "public": {
+  "total": 0,
+  "passed": 0,
+  "pass_all": false
+ },
+ "first_failure": null,
+ "max_test_time": 2.6341190338134766,
+ "code": "import sys\n\ndef solve():\n    # Read N and M from standard input\n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    \n    N = int(input_data[0])\n    M = int(input_data[1])\n    \n    # List of piece locations\n    pieces = []\n    idx = 2\n    for _ in range(M):\n        a = int(input_data[idx])\n        b = int(input_data[idx+1])\n        pieces.append((a, b))\n        idx += 2\n        \n    # We want to find the number of squares (i, j) such that 1 <= i, j <= N,\n    # (i, j) is not one of the pieces, and (i, j) cannot be captured \n    # by any of the existing pieces.\n    # A piece at (a, b) captures (i, j) if:\n    # (i, j) is one of (a+2, b+1), (a+2, b-1), (a-2, b+1), (a-2, b-1),\n    # (a+1, b+2), (a+1, b-2), (a-1, b+2), (a-1, b-2).\n    # The set of squares that can be captured is the set of all such (i, j)\n    # within the grid.\n    # The total squares in the grid is N^2.\n    # We need to subtract |S U C|, where S is the set of pieces and\n    # C is the set of captured squares.\n    # Since (i, j) in C means there's an (a_k, b_k) in S such that (a_k, b_k)\n    # captures (i, j), and the knight-move capture is symmetric, \n    # (i, j) in C if and only if (i, j) is one of the 8 knight moves\n    # from some (a_k, b_k).\n    # Note that (a_k, b_k) is in C if (a_k, b_k) can be captured by *some other* (a_l, b_l).\n    # The problem says we must place the piece on an *empty* square, i.e., \n    # (i, j) not in S. Also, (i, j) cannot be captured by any (a_k, b_k) in S.\n    # So we need the number of (i, j) such that (i, j) not in S AND (i, j) not in C.\n    # This is equivalent to finding the size of the set { (i, j) | 1 <= i, j <= N,\n    # (i, j) not in S AND (i, j) not in C } which is N^2 - |S U C|.\n    \n    # Step 1: Collect all squares in S.\n    # Step 2: Collect all squares in C.\n    # Step 3: Find |S U C|.\n    \n    # Using a set to store all unique squares in S and C.\n    # To optimize, we use a set of tuples (row, col).\n    all_restricted_squares = set()\n    for a, b in pieces:\n        all_restricted_squares.add((a, b))\n        \n        # The 8 knight moves from (a, b)\n        knight_moves = [\n            (a + 2, b + 1), (a + 2, b - 1), (a - 2, b + 1), (a - 2, b - 1),\n            (a + 1, b + 2), (a + 1, b - 2), (a - 1, b + 2), (a - 1, b - 2)\n        ]\n        \n        for r, c in knight_moves:\n            if 1 <= r <= N and 1 <= c <= N:\n                all_restricted_squares.add((r, c))\n                \n    # The number of restricted squares is the size of the set.\n    # The result is N^2 - size of the set.\n    result = N * N - len(all_restricted_squares)\n    print(result)\n\nif __name__ == '__main__':\n    solve()\n\n",
+ "tests": [
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12449932098388672
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.8265321254730225
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.4421663284301758
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.3018765449523926
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12805461883544922
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.4052238464355469
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.5755181312561035
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.1540164947509766
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.360203742980957
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.2231383323669434
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.4128477573394775
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12108063697814941
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.377039909362793
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.6731126308441162
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11702847480773926
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.7238450050354004
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.7416067123413086
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.2727530002593994
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.30463218688964844
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.16505980491638184
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.5709981918334961
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.1091151237487793
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.5248658657073975
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13692498207092285
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1164250373840332
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.6341190338134766
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1296672821044922
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 2.5945258140563965
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1359272003173828
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12937188148498535
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 1.934347152709961
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.3046252727508545
+  }
+ ]
+}

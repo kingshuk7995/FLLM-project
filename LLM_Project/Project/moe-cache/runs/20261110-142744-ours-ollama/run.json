@@ -1,0 +1,13 @@
+{
+ "run_id": "20261110-142744-ours-ollama",
+ "argv": [
+  "tools\\eval_ours_ollama.py",
+  "compile"
+ ],
+ "git": "af4efff064a368fb85d1301508b9ab86c88714e0",
+ "config": {
+  "work": "D:/moecache-local",
+  "router": "E:\\FLLM\\Project\\moe-cache\\kaggle\\data\\router\\ours\\router.pt"
+ },
+ "started": 1794301064.2123387
+}

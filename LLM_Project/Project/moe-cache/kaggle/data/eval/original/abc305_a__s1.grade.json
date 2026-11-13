@@ -1,0 +1,58 @@
+{
+ "verdict": "AC",
+ "all": {
+  "total": 7,
+  "passed": 7,
+  "pass_all": true
+ },
+ "private": {
+  "total": 7,
+  "passed": 7,
+  "pass_all": true
+ },
+ "public": {
+  "total": 0,
+  "passed": 0,
+  "pass_all": false
+ },
+ "first_failure": null,
+ "max_test_time": 0.5716612339019775,
+ "code": "import sys\n\ndef main():\n    \"\"\"\n    The problem asks us to find the position of the nearest water station to Takahashi,\n    given his position N on a 100 km course. \n    Water stations are located every 5 km, starting from 0 and ending at 100.\n    So the water stations are at positions: 0, 5, 10, 15, ..., 100.\n    \n    To solve this:\n    1. Calculate the multiple of 5 just below or equal to N (let's call it s1).\n    2. Calculate the multiple of 5 just above s1 (let's call it s2).\n    3. Calculate the distance from N to s1 and from N to s2.\n    4. Compare these distances and output the position (s1 or s2) that is closer to N.\n    \n    Since N is an integer and stations are every 5 units, the distance to the \n    nearest station is always unique (it's impossible for N to be exactly \n    halfway between two stations because N is an integer and 5/2 is 2.5).\n    \"\"\"\n    \n    # Use sys.stdin.read().split() to read all inputs from standard input\n    # and split them by whitespace.\n    input_data = sys.stdin.read().split()\n    if not input_data:\n        return\n    \n    try:\n        # The first input is the position N\n        n = int(input_data[0])\n        \n        # The water stations are located at 0, 5, 10, ..., 100.\n        # For any position n, the two nearest stations are \n        # (n // 5) * 5 and ((n // 5) + 1) * 5.\n        \n        # Let s1 be the largest multiple of 5 such that s1 <= n\n        s1 = (n // 5) * 5\n        \n        # Let s2 be the smallest multiple of 5 such that s2 > n\n        s2 = s1 + 5\n        \n        # Calculate the absolute distances to both candidate stations\n        dist_to_s1 = abs(n - s1)\n        dist_to_s2 = abs(n - s2)\n        \n        # Determine which station is closer and print its position\n        if dist_to_s1 < dist_to_s2:\n            print(s1)\n        else:\n            print(s2)\n            \n    except ValueError:\n        # This handles any errors in integer conversion if input is not as expected\n        pass\n\nif __name__ == \"__main__\":\n    main()\n\n",
+ "tests": [
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1212456226348877
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12143516540527344
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.5716612339019775
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11591839790344238
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1379249095916748
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1268167495727539
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1324920654296875
+  }
+ ]
+}

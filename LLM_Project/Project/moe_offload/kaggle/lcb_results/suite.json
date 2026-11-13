@@ -1,0 +1,10 @@
+{
+ "thinking_budget": 3072,
+ "answer_tokens": 1536,
+ "temperature": 1.0,
+ "top_k": 64,
+ "top_p": 0.95,
+ "n_questions": 150,
+ "k": 29,
+ "engine": "ollama on Kaggle 2x T4"
+}

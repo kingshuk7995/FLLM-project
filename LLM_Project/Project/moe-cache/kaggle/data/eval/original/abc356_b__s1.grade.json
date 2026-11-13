@@ -1,0 +1,123 @@
+{
+ "verdict": "AC",
+ "all": {
+  "total": 20,
+  "passed": 20,
+  "pass_all": true
+ },
+ "private": {
+  "total": 20,
+  "passed": 20,
+  "pass_all": true
+ },
+ "public": {
+  "total": 0,
+  "passed": 0,
+  "pass_all": false
+ },
+ "first_failure": null,
+ "max_test_time": 0.14020872116088867,
+ "code": "import sys\n\ndef solve():\n    \"\"\"\n    Solves the problem of determining whether Takahashi has met the daily \n    nutritional requirements for M types of nutrients after eating N foods.\n    \"\"\"\n    # Read all input from standard input and split by any whitespace\n    # This is efficient for a moderate amount of input (up to 10,000 numbers)\n    input_data = sys.stdin.read().split()\n    \n    if not input_data:\n        return\n\n    # The input consists of N (number of foods) and M (number of nutrients)\n    ptr = 0\n    n = int(input_data[ptr])\n    m = int(input_data[ptr + 1])\n    ptr += 2\n\n    # The next M integers represent the required amounts A_1, ..., A_M\n    requirements = []\n    for _ in range(m):\n        requirements.append(int(input_data[ptr]))\n        ptr += 1\n\n    # Initialize a list to keep track of the total nutrients consumed so far\n    total_nutrients = [0] * m\n\n    # For each of the N foods, add its nutrient values to the running total\n    for _ in range(n):\n        for j in range(m):\n            # Increment the j-th nutrient total by the value from the current food\n            total_nutrients[j] += int(input_data[ptr])\n            ptr += 1\n\n    # Determine if all nutrient requirements have been met\n    met_all_goals = True\n    for i in range(m):\n        # If any requirement is not met, we can immediately stop and conclude 'No'\n        if total_nutrients[i] < requirements[i]:\n            met_all_goals = False\n            break\n\n    # Final output based on the result of the check\n    if met_all_goals:\n        print(\"Yes\")\n    else:\n        print(\"No\")\n\nif __name__ == \"__main__\":\n    solve()\n\n",
+ "tests": [
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12667036056518555
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1287384033203125
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.13614153861999512
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12325119972229004
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12549471855163574
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12425494194030762
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1207268238067627
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12969398498535156
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12482666969299316
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12604761123657227
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.1270453929901123
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.125260591506958
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.14020872116088867
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12211990356445312
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12305855751037598
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11906075477600098
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12154507637023926
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12338995933532715
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.12885141372680664
+  },
+  {
+   "src": "private",
+   "verdict": "AC",
+   "t": 0.11899733543395996
+  }
+ ]
+}

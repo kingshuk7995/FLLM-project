@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Predictable, Not Sticky</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: lab notebook, same system as lcb_results/report.html. Header + headline tiles -> what was done ->
+   one section per phase -> final evaluation with before/after heatmaps -> caveats. */
+:root {
+  --bg: #f7f8fa; --panel: #ffffff; --ink: #15171c; --ink-2: #4f5563; --ink-3: #7a8090;
+  --rule: #dfe3ea; --grid: #e9ecf1; --band: #eef1f6; --chip: #e7ebf2;
+  --orig: #2a78d6; --ours: #eb6834; --good: #0ca30c; --critical: #d03b3b; --warn: #c98500; --link: #2a78d6;
+  --heat: #f4f7fb,#cde2fb,#9ec5f4,#6da7ec,#3987e5,#256abf,#184f95,#0d366b;
+  --f-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121418; --panel: #191c21; --ink: #eceef2; --ink-2: #b5bac6; --ink-3: #8a909e;
+  --rule: #2b3038; --grid: #252a31; --band: #20242b; --chip: #262b33; --orig: #3987e5; --ours: #d95926; --link: #6da7ec;
+  --heat: #1b1f25,#102c4f,#104281,#184f95,#256abf,#3987e5,#6da7ec,#b7d3f6; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121418; --panel: #191c21; --ink: #eceef2; --ink-2: #b5bac6; --ink-3: #8a909e;
+  --rule: #2b3038; --grid: #252a31; --band: #20242b; --chip: #262b33; --orig: #3987e5; --ours: #d95926; --link: #6da7ec;
+  --heat: #1b1f25,#102c4f,#104281,#184f95,#256abf,#3987e5,#6da7ec,#b7d3f6; color-scheme: dark }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px }
+.wrap { max-width: 1160px; margin: 0 auto; display: grid; gap: 38px }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em }
+h1 { font-size: clamp(30px, 4.6vw, 48px); font-stretch: 82%; font-weight: 750; line-height: 1.05 }
+h2 { font-size: 22px; font-stretch: 90%; font-weight: 700 }
+h3 { font-size: 16px; font-weight: 650; font-stretch: 95% }
+p { margin: 0; max-width: 78ch; color: var(--ink-2) }
+p b, li b { color: var(--ink); font-weight: 600 }
+ul { margin: 0; padding-left: 20px; color: var(--ink-2); max-width: 80ch; display: grid; gap: 4px }
+code { font: 13px var(--f-mono); background: var(--band); padding: 1px 5px; border-radius: 3px }
+.eyebrow { font: 500 11px/1.2 var(--f-mono); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3) }
+header { display: grid; gap: 14px }
+.spec { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule) }
+.spec > div { padding: 10px 14px 10px 0; display: grid; gap: 2px; min-width: 0 }
+.spec b { font: 500 14px/1.3 var(--f-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+section { display: grid; gap: 16px; min-width: 0 }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 18px; display: grid; gap: 12px; min-width: 0; align-content: start }
+.head { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; justify-content: space-between }
+.note { font-size: 13px; color: var(--ink-3); max-width: 90ch }
+.scroll { overflow-x: auto; min-width: 0 }
+.tablebox { max-height: 560px; overflow: auto; min-width: 0; border: 1px solid var(--rule); border-radius: 4px }
+table { border-collapse: collapse; width: 100%; font-size: 14px }
+th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap }
+th:first-child, td:first-child, th.l, td.l { text-align: left }
+td.txt { white-space: normal; min-width: 200px; text-align: left; color: var(--ink-2) }
+th { font: 500 11px/1.2 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); vertical-align: bottom; background: var(--panel); position: sticky; top: 0; z-index: 1 }
+th.sort { cursor: pointer } th.sort:hover { color: var(--ink) }
+td { font-variant-numeric: tabular-nums }
+td.num { font-family: var(--f-mono); font-size: 13px }
+tr.total td { font-weight: 600 }
+.chip { display: inline-block; font: 500 11px/1 var(--f-mono); letter-spacing: .05em; text-transform: uppercase; padding: 4px 7px; border-radius: 3px; background: var(--chip); color: var(--ink-2) }
+.chip.easy { box-shadow: inset 3px 0 0 #0ca30c } .chip.medium { box-shadow: inset 3px 0 0 #eda100 } .chip.hard { box-shadow: inset 3px 0 0 #d03b3b }
+.gate { display: inline-flex; gap: 6px; align-items: center; font: 600 11.5px/1 var(--f-mono); padding: 5px 8px; border-radius: 3px; background: var(--chip); color: var(--ink); white-space: nowrap }
+.gate::before { font-size: 12px } .gate.pass::before { content: "✓"; color: var(--good) } .gate.fail::before { content: "✗"; color: var(--critical) }
+.gate.part::before { content: "◐"; color: var(--warn) } .gate.na::before { content: "–"; color: var(--ink-3) }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px }
+.tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 16px 18px; display: grid; gap: 6px; align-content: start }
+.tile .big { font: 700 34px/1.05 var(--f-display); font-stretch: 85%; font-variant-numeric: tabular-nums }
+.tile .sub { font-size: 13px; color: var(--ink-2) }
+.tile .ba { font: 500 14px var(--f-mono); color: var(--ink-2) } .tile .ba b { color: var(--ink); font-weight: 500 }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.seg > span { font: 500 11px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-right: 2px }
+button { font: 500 13px/1 var(--f-body); color: var(--ink-2); background: transparent; border: 1px solid var(--rule); border-radius: 4px; padding: 8px 11px; cursor: pointer }
+button:hover { color: var(--ink); border-color: var(--ink-3) }
+button[aria-pressed="true"] { color: var(--ink); background: var(--panel); border-color: var(--ink) }
+button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; font-size: 13.5px; color: var(--ink-2) }
+.kv b { font: 500 13px var(--f-mono); color: var(--ink); text-align: right; font-variant-numeric: tabular-nums }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px }
+.grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2) }
+.legend span { display: inline-flex; align-items: center; gap: 6px }
+.legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block }
+.heatlab { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap }
+.heatlab i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; align-self: center }
+svg { display: block; width: 100%; height: auto; overflow: visible }
+svg text { fill: var(--ink-3); font: 11px var(--f-mono) }
+svg text.val { fill: var(--ink-2) } svg text.lab { fill: var(--ink-2); font: 12px var(--f-body) }
+svg .ttl { fill: var(--ink-2); font: 500 11px var(--f-body) }
+.tip { position: fixed; z-index: 20; pointer-events: none; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 5px; padding: 8px 10px; font: 12px/1.45 var(--f-body); box-shadow: 0 4px 18px rgba(0,0,0,.14); max-width: 320px }
+.tip b { font-family: var(--f-mono); font-weight: 500 }
+.tip i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 5px }
+details { border-top: 1px solid var(--rule); padding-top: 10px }
+summary { cursor: pointer; font-weight: 600; color: var(--ink-2) }
+a { color: var(--link) }
+.eq { font: 13.5px/1.6 var(--f-mono); background: var(--band); padding: 10px 12px; border-radius: 4px; color: var(--ink); overflow-x: auto; white-space: pre }
+.phase-num { font: 500 12px var(--f-mono); color: var(--ink-3) }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">LiveCodeBench v6 · Gemma 4 26B-A4B-it · QAT Q4_0 · 29 of 128 experts resident per layer</div>
+    <h1>Predictable, not sticky: cache-aware routing for an offloaded MoE</h1>
+    <p>Gemma 4 26B-A4B does not fit in an 8 GB GPU. Only 29 of the 128 routed experts in each of its 30 MoE layers can stay on the GPU; any other expert the router picks must be copied in from host memory (a <b>miss</b>, one expert transfer). The project asks two questions: how many transfers can better <b>eviction</b> save with the routing left unchanged, and how many more can be saved by <b>retraining only the routers</b> so that the experts they pick are cheaper to cache, without losing pass@1. This page collects every phase, from collecting routing traces to the final local evaluation of the trained routers.</p>
+    <div class="spec" id="spec"></div>
+  </header>
+
+  <section>
+    <div class="head"><h2>Headline</h2><span class="note">Final evaluation: 65 LiveCodeBench v6 problems, both router sets served by Ollama with the same prompts, seeds and sampling.</span></div>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section>
+    <div class="head"><h2>What was done</h2></div>
+    <div class="panel"><div class="scroll"><table id="timeline"></table></div>
+      <p class="note">Gates are the project's go/no-go checks between phases. "Simulated" means a recorded routing trace replayed through the cache simulator: every number of transfers on this page is simulated from real routes, not measured on a GPU.</p></div>
+  </section>
+
+  <!-- ============================ PHASE 1 ============================ -->
+  <section>
+    <div class="head"><h2><span class="phase-num">Phase 1 ·</span> Routing traces of the original model</h2><span class="gate pass">traces collected</span></div>
+    <div class="panel">
+      <p>The original model answered every problem with thinking on, through Ollama on Kaggle 2×T4. Thinking was capped at 3,072 tokens and then closed so that the model would answer in up to 1,536 more. Each answer was graded on the problem's private tests. Each prompt and answer was then replayed teacher-forced through our own PyTorch engine, which records the top-8 experts of every layer at every token (the <b>routing trace</b>) and the teacher's top-64 log-probabilities (used later as the training anchor). The eval split is LiveCodeBench v6; train and dev come from earlier releases with no overlapping problems. The run was split over several resumable Kaggle sessions, with <code>LIMIT = 65</code>.</p>
+      <div class="scroll"><table id="splits"></table></div>
+      <p class="note">"No code" means the answer contained no extractable program, usually because the thinking budget ran out and the answer was cut off. One eval sample is graded TLE on Kaggle and AC by the local grader; the local grader agrees on the other 259.</p>
+    </div>
+  </section>
+
+  <!-- ============================ GATE 1 ============================ -->
+  <section>
+    <div class="head"><h2><span class="phase-num">Gate 1 ·</span> The eviction ceiling</h2><span class="gate pass">passed: Belady is 2.0× better than FIFO</span></div>
+    <div class="panel">
+      <p>The 260 eval traces were replayed through the simulator with 29 slots per layer (870 in all). The policies run from simple online ones (FIFO, LRU, LFU, LFRU = frequency with decay, MRS = router-score based) to <b>Belady</b>, the offline optimum that evicts the expert used furthest in the future. Belady-la-<i>h</i> sees only <i>h</i> tokens ahead. Belady sets the ceiling for what any eviction policy can reach with the original routing.</p>
+      <div class="head"><h3>Demand miss rate by policy, 29 slots in every layer</h3><span class="note">miss rate = misses ÷ (decode tokens × 30 layers × 8 experts)</span></div>
+      <div id="g1bars"></div>
+      <details><summary>All three slot layouts (fixed per layer, allocated per layer, one shared pool)</summary>
+        <div class="scroll" style="margin-top:10px"><table id="g1tab"></table></div>
+        <p class="note" style="margin-top:8px">"Allocated" redistributes the same 870 slots across layers by dynamic programming over each layer's miss curve (fitted on dev). "Shared" is one 870-slot pool across all layers. Allocating per layer gains under 0.5 pp, so the main comparisons use 29 per layer.</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============================ GATE 2 ============================ -->
+  <section>
+    <div class="head"><h2><span class="phase-num">Phase 2 / Gate 2 ·</span> Lookahead predictor + ProbBelady</h2><span class="gate fail">failed: 15.7% of the gap closed, target 50%</span></div>
+    <div class="grid2">
+      <div class="panel">
+        <p>A small sequence model was trained on the train traces (8 epochs, on the local PC in 31.5 min). For each layer it predicts which experts will be used over the next <i>c</i> = 8 tokens. <b>ProbBelady</b> uses these predictions to evict the resident expert with the lowest discounted predicted use, an online stand-in for Belady. Gate 2 asked it to close half the gap between the best online policy (LFRU) and Belady.</p>
+        <div class="kv" id="g2kv"></div>
+        <p class="note">Recall@<i>k</i>: the share of the experts actually used in the next 8 tokens that are among the predictor's top <i>k</i>. With recall@8 at 0.40, the predictor is too weak, so ProbBelady sits close to LFRU. Prefetching the top 1–4 predicted experts did not help either.</p>
+      </div>
+      <div class="panel"><div class="head"><h3>Miss rate, 260 eval traces, original routing</h3></div><div id="g2bars"></div></div>
+    </div>
+  </section>
+
+  <!-- ============================ PHASE 3 ============================ -->
+  <section>
+    <div class="head"><h2><span class="phase-num">Phase 3 ·</span> Training-free calibrated substitution</h2><span class="gate part">budget never binds</span></div>
+    <div class="panel">
+      <p>A training-free routing baseline in the style of SMoE. Where the router's preference for a non-resident expert over a resident one is small, the resident expert is used instead; the strength of this substitution is α. Each layer picks its α from {0.1, 0.2, 0.3, 0.35} by a constrained allocation: save as many misses as possible while keeping the total output KL within ε = 0.05 (measured on dev).</p>
+      <div class="scroll"><table id="p3tab"></table></div>
+      <p class="note" id="p3note"></p>
+    </div>
+  </section>
+
+  <!-- ============================ PHASE 4 ============================ -->
+  <section>
+    <div class="head"><h2><span class="phase-num">Phase 4 ·</span> Router training: "predictable, not sticky"</h2><span class="gate part">big drop in transfers; μ ablation in WRITEUP §4.7</span></div>
+    <div class="panel">
+      <p>Only the routers of all 30 MoE layers are trained (<code>proj</code> 128 × 2816, <code>scale</code>, <code>per_expert_scale</code>). The experts and attention stay frozen. The loss, on teacher-forced traces of the original model's own answers to train problems:</p>
+      <div class="eq">L = L_KL + λ·L_miss + μ·L_pred + ν·L_util        λ = 0.1, μ = 0.1, ν = 0.1</div>
+      <ul>
+        <li><b>L_KL</b> anchors the model's <i>outputs</i> (not its routes) to the original, using the stored top-64 log-probabilities.</li>
+        <li><b>L_miss</b> is the expected miss under the deployed policy (ProbBelady, 29 slots): the router's probability mass on experts that are not resident. Each teacher's top-3 experts (r₀ = 3) are never penalised, and confident tokens are down-weighted.</li>
+        <li><b>L_pred</b> is the new term. It pulls routing at <i>t</i>+1…<i>t</i>+8 toward what the predictor forecast at <i>t</i> (γ = 0.8), so switches the cache can see coming are cheap.</li>
+        <li><b>L_util</b> is a hinge on per-layer usage entropy that prevents collapse onto a few experts.</li>
+      </ul>
+      <p>The training ran 400 steps of 4 sequences each, with gradients flowing through a 1,024-token window per sequence and lr 1e-4. There were 3 EM rounds; in each, the predictor was refit on the current routers' routes. It ran as two ranks on Kaggle 2×T4 (gloo) over two resumed 5.25 h sessions, at about 56 s per step and at most 7.4 GB per GPU.</p>
+    </div>
+    <div class="grid4" id="p4charts"></div>
+    <div class="panel"><div class="head"><h3>Before and after, 10 dev traces (simulated, 29 slots per layer)</h3></div>
+      <div class="scroll"><table id="p4tab"></table></div>
+      <p class="note">Gap = ProbBelady misses − Belady misses: how far the online policy falls short of the optimum for these routes. The absolute gap shrank 3.7×, but relative to Belady it rose from 0.47× to 0.51×. Most of the saving comes from routes needing fewer experts (lower Belady misses), not from routes becoming more predictable. Without the μ = 0 run, the predictability term's own effect can't be separated from the miss term's.</p>
+    </div>
+  </section>
+
+  <!-- ============================ PHASE 5 KAGGLE ============================ -->
+  <section>
+    <div class="head"><h2><span class="phase-num">Phase 5a ·</span> Evaluation on our own engine (Kaggle, test size)</h2><span class="gate na">too slow for the full matrix</span></div>
+    <div class="panel">
+      <p>The full evaluation design generates with our own PyTorch engine, with the cache simulator in the loop, so that every routing rule (including the cache-conditional ones) is measured on the same model. A test run with 4 problems and 2 samples each ran at only 4–5 tokens/s on 2×T4, because the per-expert Python loop syncs with the GPU (53.6 ms per layer). In the session, only 3 of the 7 configurations finished. All three solved 6 of 8; a 4-problem test can't tell them apart.</p>
+      <div class="scroll"><table id="p5tab"></table></div>
+      <p class="note">"vs Belady" = (transfers − Belady) ÷ Belady for that configuration's own routes. At this speed the full matrix would take days on Kaggle, so the final evaluation below runs the trained routers inside Ollama instead.</p>
+    </div>
+  </section>
+
+  <!-- ============================ FINAL ============================ -->
+  <section>
+    <div class="head"><h2><span class="phase-num">Phase 5b ·</span> Final evaluation: trained routers in Ollama, on the local PC</h2><span class="gate fail">transfers 4.6× lower, but pass@1 not equivalent</span></div>
+    <div class="panel">
+      <p>The trained router tensors were written into a copy of the Q4_0 GGUF (<code>ffn_gate_inp.weight</code>, <code>ffn_gate_inp.scale</code>, <code>ffn_down_exps.scale</code>, all float32, checked byte by byte) and served by a private Ollama on the local RTX 5050 Laptop (8 GB) at about 35 tokens/s with 4 in parallel. Prompts, seeds, sampling and budgets were the same as Phase 1. Within the 4.5 h generation budget it produced 164 samples: 2 for every problem and a third for 34 of them. These were graded locally and traced with the patched routers; the original's 260 Phase 1 samples are the comparison. Transfers are simulated with the same simulator, 29 slots per layer. ProbBelady uses each side's own predictor: the Phase 2 one for the original, and the Phase 4 refit for ours.</p>
+      <p class="note">pass@1 is averaged per problem over its samples. The CI is a paired bootstrap over the 65 problems; "equivalent" means the whole CI lies within ±3 pp.</p>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="head"><h3>pass@1 by difficulty</h3><div class="legend" id="lg1"></div></div>
+        <div id="passbars"></div>
+        <div class="kv" id="passkv"></div>
+      </div>
+      <div class="panel">
+        <div class="head"><h3>Expert transfers per sample, by eviction policy</h3><div class="legend" id="lg2"></div></div>
+        <div id="trbars"></div>
+        <p class="note">The label after each pair is ours ÷ original with its 95% bootstrap CI. The trained routes cut transfers 2.8× under FIFO and 3.6–3.9× under every other policy. Most of the gain comes from the routing itself, not the policy.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="head"><h3>Where misses fall: layer × position in the output, before and after</h3></div>
+      <div class="controls">
+        <div class="seg" id="f-pol"><span>Policy</span></div>
+        <div class="seg" id="f-scale"><span>Colour scale</span></div>
+      </div>
+      <p class="note">Average demand misses per token (of 8 possible) at each layer, with every sample's output stretched to the same length (0 = first generated token, 100% = last). Original = the 260 Phase 1 eval traces; ours = the 164 local traces. With a shared scale, the two maps can be compared cell by cell; with each map on its own scale, its internal pattern is easier to see.</p>
+      <div class="heatlab"><i style="background:var(--orig)"></i><h3>Original routers</h3><span class="note" id="h-orig-n"></span></div>
+      <div class="scroll"><div id="heat-orig" style="min-width:640px"></div></div>
+      <div class="heatlab"><i style="background:var(--ours)"></i><h3>Trained routers (ours)</h3><span class="note" id="h-ours-n"></span></div>
+      <div class="scroll"><div id="heat-ours" style="min-width:640px"></div></div>
+      <div class="heatlab"><h3>Ratio, ours ÷ original</h3><span class="note">below 1 = fewer misses with our routers</span></div>
+      <div class="scroll"><div id="heat-ratio" style="min-width:640px"></div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="head"><h3>Miss rate by layer</h3><div class="legend" id="lg3"></div></div>
+        <div id="layerline"></div>
+        <p class="note" id="layernote"></p>
+      </div>
+      <div class="panel">
+        <div class="head"><h3>Experts needed to cover 90% of routings, by layer</h3><div class="legend" id="lg4"></div></div>
+        <div id="cover"></div>
+        <p class="note">Counted over all eval traces of each side. Fewer means usage is concentrated on fewer experts, so more of each layer's working set fits in 29 slots.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="head"><h3>Expert usage, before and after: cumulative share of routings by expert rank</h3></div>
+      <p class="note">Each row is a layer, with its experts sorted from most to least used. A cell shows the share of that layer's routings that go to its top <i>k</i> experts. The sooner a row reaches the top of the colour scale, the more concentrated that layer's usage. The dashed line marks 29, the slots per layer: the colour there is the share of routings that the 29 most-used experts could serve.</p>
+      <div class="heatlab"><i style="background:var(--orig)"></i><h3>Original routers</h3></div>
+      <div class="scroll"><div id="use-orig" style="min-width:640px"></div></div>
+      <div class="heatlab"><i style="background:var(--ours)"></i><h3>Trained routers (ours)</h3></div>
+      <div class="scroll"><div id="use-ours" style="min-width:640px"></div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel"><div class="head"><h3>Length, truncation and outcomes</h3></div><div class="scroll"><table id="lentab"></table></div>
+        <p class="note">Budget hit = thinking reached 3,072 tokens and was closed. Answer truncated = the answer then also hit 1,536 tokens. Ours runs slightly longer and is cut off more often; most of the extra failures are hard problems.</p></div>
+      <div class="panel"><div class="head"><h3>Same problem, same seed</h3></div><div class="kv" id="paired"></div>
+        <p class="note">Compares the 164 sample pairs that exist on both sides. Generation hardware differs (Kaggle T4 vs local RTX 5050), so even the same seed doesn't give the same text; treat this as indicative only.</p></div>
+    </div>
+
+    <div class="panel">
+      <div class="head"><h3>Every problem</h3><span class="note">click a column to sort</span></div>
+      <div class="tablebox"><table id="ptab"></table></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Caveats</h2></div>
+    <div class="panel"><ul>
+      <li><b>Not our own engine.</b> Quality was measured with Ollama on both sides, not with our own engine. The originals were generated on Kaggle T4s and ours on the local GPU, so outputs differ even for the same seed. This adds noise but shouldn't favour either side.</li>
+      <li><b>Fewer samples on the trained side.</b> The original has 4 samples per problem and ours has 2–3 (164). The hard-problem drop rests on 17 problems.</li>
+      <li><b>Transfers are simulated</b> from recorded routes with 29 slots per layer. The time per expert copy was measured separately on the local GPU (179 µs, WRITEUP §4.8), which gives the transfer part of decode time.</li>
+      <li><b>Cache-conditional baselines were not evaluated.</b> Calibrated substitution, cache bias, top-J and temporal routing depend on the live cache state. Ollama can't run them, and our engine was too slow.</li>
+      <li><b>Everything runs under a tight budget.</b> More than 80% of samples on both sides hit the 3,072-token thinking cap. Results may differ with a larger budget.</li>
+    </ul></div>
+  </section>
+
+  <p class="note">Data: <code>kaggle/data</code> (Phases 1–5a), <code id="finaldir"></code> (final evaluation), <code>runs/report_data.json</code> (heatmaps). Rebuild: <code>python tools/report_data.py && python tools/build_report.py</code>.</p>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const D = __DATA__;
+const NS = "http://www.w3.org/2000/svg";
+const $ = s => document.querySelector(s);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt = (v, d = 1) => v == null || isNaN(v) ? "–" : Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (v, d = 1) => v == null || isNaN(v) ? "–" : (v * 100).toFixed(d) + "%";
+const pp = v => { const s = (v * 100).toFixed(1); return s === "-0.0" ? "0.0" : s; };
+const kfmt = v => v >= 1e6 ? (v / 1e6).toFixed(2) + "M" : v >= 1e4 ? (v / 1e3).toFixed(0) + "K" : v >= 1e3 ? (v / 1e3).toFixed(1) + "K" : fmt(v, 0);
+function el(t, a = {}, p) { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p; return 10 * p; }
+const ticks = (max, n = 4) => Array.from({ length: n + 1 }, (_, i) => i * max / n);
+const tip = $("#tip");
+function showTip(ev, html) { tip.innerHTML = html; tip.hidden = false; const r = tip.getBoundingClientRect(); let x = ev.clientX + 14, y = ev.clientY + 14; if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14; if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14; tip.style.left = x + "px"; tip.style.top = y + "px"; }
+const hideTip = () => { tip.hidden = true; };
+function hex(c) { return [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); }
+function ramp(stops, t) {
+  const x = Math.max(0, Math.min(1, t)) * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(x)), f = x - i, a = hex(stops[i]), b = hex(stops[i + 1]);
+  return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * f)).join(",")})`;
+}
+const heatColor = t => ramp(css("--heat").split(",").map(s => s.trim()), t);
+const dark = () => matchMedia("(prefers-color-scheme: dark)").matches && document.documentElement.dataset.theme !== "light" || document.documentElement.dataset.theme === "dark";
+// diverging for the ratio map: blue (fewer misses) <- neutral gray -> orange (more)
+const divColor = t => ramp(dark() ? ["#3987e5", "#1f4a7d", "#383835", "#7a3a20", "#d95926"] : ["#2a78d6", "#9ec5f4", "#f0efec", "#f3b597", "#eb6834"], t);
+const SIDE = { original: { name: "Original routers", c: "--orig" }, ours: { name: "Ours", c: "--ours" } };
+const legend2 = id => { $(id).innerHTML = `<span><i style="background:var(--orig)"></i>Original routers</span><span><i style="background:var(--ours)"></i>Ours (trained)</span>`; };
+const POL = { fifo: "FIFO", lru: "LRU", lfu: "LFU", lfru: "LFRU", mrs: "MRS", prob_belady: "ProbBelady", belady: "Belady" };
+const F = D.final, H = D.heat, L = 30;
+
+/* ---------- generic pieces ---------- */
+// draw at the container's own pixel width so chart text stays at its set size
+const widthOf = (host, min) => Math.max(min, Math.round(host.getBoundingClientRect().width) || min);
+function barPath(x0, x1, y, h) { const w = x1 - x0, r = Math.min(4, h / 2, Math.max(0, w)); if (w <= 0) return ""; return `M${x0},${y}H${x1 - r}Q${x1},${y} ${x1},${y + r}V${y + h - r}Q${x1},${y + h} ${x1 - r},${y + h}H${x0}Z`; }
+/* horizontal bars. groups: [{label, vals:[{v, c, tip}], after}] */
+function hbars(host, groups, o) {
+  host.innerHTML = "";
+  const nb = Math.max(...groups.map(g => g.vals.length)), bh = 11, gapIn = 2, gapG = nb > 1 ? 14 : 9;
+  const gh = nb * bh + (nb - 1) * gapIn, W = widthOf(host, 420), ml = o.ml ?? 110, mr = o.mr ?? 120, mt = o.ref != null ? 18 : 4, mb = o.xlabel ? 42 : 26, H = mt + groups.length * (gh + gapG) + mb;
+  const max = o.max ?? niceMax(Math.max(...groups.flatMap(g => g.vals.map(v => v.v)))), X = v => ml + (W - ml - mr) * v / max;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": o.aria || "" }, host);
+  for (const t of ticks(max, 4)) { el("line", { x1: X(t), x2: X(t), y1: mt, y2: H - mb, stroke: css("--grid") }, svg); el("text", { x: X(t), y: H - mb + 15, "text-anchor": "middle" }, svg).textContent = o.tfmt ? o.tfmt(t) : t; }
+  groups.forEach((g, gi) => {
+    const y0 = mt + gi * (gh + gapG) + gapG / 2;
+    el("text", { x: ml - 10, y: y0 + gh / 2 + 4, "text-anchor": "end", class: "lab" }, svg).textContent = g.label;
+    g.vals.forEach((v, vi) => {
+      const y = y0 + vi * (bh + gapIn);
+      const p = el("path", { d: barPath(X(0), X(v.v), y, bh), fill: css(v.c) }, svg);
+      el("text", { x: X(v.v) + 6, y: y + bh - 2, class: "val" }, svg).textContent = o.vfmt(v.v);
+      const hit = el("rect", { x: ml - 4, y: y - gapIn, width: W - ml - mr + 8, height: bh + 2 * gapIn, fill: "transparent" }, svg);
+      hit.addEventListener("mousemove", ev => showTip(ev, v.tip || `${g.label}: <b>${o.vfmt(v.v)}</b>`)); hit.addEventListener("mouseleave", hideTip);
+    });
+    if (g.after) el("text", { x: W - mr + 62, y: y0 + gh / 2 + 4, "text-anchor": "start" }, svg).textContent = g.after;
+  });
+  el("line", { x1: X(0), x2: X(0), y1: mt, y2: H - mb, stroke: css("--ink-3") }, svg);
+  if (o.ref != null) { el("line", { x1: X(o.ref), x2: X(o.ref), y1: mt, y2: H - mb, stroke: css("--ink-2"), "stroke-dasharray": "4 3" }, svg); el("text", { x: X(o.ref), y: mt - 6, "text-anchor": "middle" }, svg).textContent = o.refLabel; }
+  if (o.xlabel) el("text", { x: ml + (W - ml - mr) / 2, y: H - 2, "text-anchor": "middle", class: "ttl" }, svg).textContent = o.xlabel;
+}
+/* line chart, one y-axis. series: [{name, c, pts:[[x,y]]}] */
+function lines(host, series, o) {
+  host.innerHTML = "";
+  const W = widthOf(host, 260), H = o.H ?? 250, ml = 52, mr = o.mr ?? 18, mt = 12, mb = 40;
+  const xs = series[0].pts.map(p => p[0]), xmin = o.xmin ?? Math.min(...xs), xmax = o.xmax ?? Math.max(...xs);
+  const ymin = o.ymin ?? 0, ymax = o.ymax ?? niceMax(Math.max(...series.flatMap(s => s.pts.map(p => p[1]))));
+  const X = x => ml + (W - ml - mr) * (x - xmin) / (xmax - xmin || 1), Y = y => mt + (H - mt - mb) * (1 - (y - ymin) / (ymax - ymin || 1));
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": o.aria || "" }, host);
+  for (let i = 0; i <= 4; i++) { const t = ymin + (ymax - ymin) * i / 4; el("line", { x1: ml, x2: W - mr, y1: Y(t), y2: Y(t), stroke: css("--grid") }, svg); el("text", { x: ml - 8, y: Y(t) + 4, "text-anchor": "end" }, svg).textContent = o.yfmt(t); }
+  for (const t of o.xt) el("text", { x: X(t), y: H - mb + 17, "text-anchor": "middle" }, svg).textContent = o.xfmt ? o.xfmt(t) : t;
+  el("line", { x1: ml, x2: W - mr, y1: H - mb, y2: H - mb, stroke: css("--ink-3") }, svg);
+  el("text", { x: ml + (W - ml - mr) / 2, y: H - 4, "text-anchor": "middle", class: "ttl" }, svg).textContent = o.xlabel;
+  for (const s of series) {
+    el("path", { d: s.pts.map((p, i) => `${i ? "L" : "M"}${X(p[0])},${Y(p[1])}`).join(""), fill: "none", stroke: css(s.c), "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+    if (o.dots) for (const p of s.pts) el("circle", { cx: X(p[0]), cy: Y(p[1]), r: 3.5, fill: css(s.c), stroke: css("--panel"), "stroke-width": 2 }, svg);
+  }
+  const cross = el("line", { y1: mt, y2: H - mb, stroke: css("--ink-3"), "stroke-dasharray": "3 3", visibility: "hidden" }, svg);
+  const marks = series.map(s => el("circle", { r: 4.5, fill: css(s.c), stroke: css("--panel"), "stroke-width": 2, visibility: "hidden" }, svg));
+  const hit = el("rect", { x: ml, y: mt, width: W - ml - mr, height: H - mt - mb, fill: "transparent" }, svg);
+  hit.addEventListener("mousemove", ev => {
+    const b = svg.getBoundingClientRect(), x = xmin + ((ev.clientX - b.left) * W / b.width - ml) / (W - ml - mr) * (xmax - xmin);
+    let i = 0; xs.forEach((v, j) => { if (Math.abs(v - x) < Math.abs(xs[i] - x)) i = j; });
+    cross.setAttribute("x1", X(xs[i])); cross.setAttribute("x2", X(xs[i])); cross.setAttribute("visibility", "visible");
+    series.forEach((s, k) => { marks[k].setAttribute("cx", X(s.pts[i][0])); marks[k].setAttribute("cy", Y(s.pts[i][1])); marks[k].setAttribute("visibility", "visible"); });
+    showTip(ev, `<div>${o.tipx(xs[i])}</div>` + series.map(s => `<div><i style="background:${css(s.c)}"></i>${s.name}: <b>${o.yfmt(s.pts[i][1], true)}</b></div>`).join(""));
+  });
+  hit.addEventListener("mouseleave", () => { hideTip(); cross.setAttribute("visibility", "hidden"); marks.forEach(m => m.setAttribute("visibility", "hidden")); });
+}
+/* heatmap m[rows][cols] */
+function heatmap(host, o) {
+  host.innerHTML = "";
+  const rows = o.m.length, cols = o.m[0].length, W = widthOf(host, 640), ml = 46, mr = 78, mt = 6, mb = 34, cw = (W - ml - mr) / cols, ch = 10, H = mt + rows * ch + mb;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": o.aria }, host);
+  const color = o.color || heatColor, vmin = o.vmin ?? 0, vmax = o.vmax, T = v => (v - vmin) / (vmax - vmin);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) el("rect", { x: ml + c * cw, y: mt + r * ch, width: cw + 0.3, height: ch - 1, fill: color(T(o.m[r][c])) }, svg);
+  for (let r = 0; r < rows; r += 5) el("text", { x: ml - 6, y: mt + r * ch + ch - 1, "text-anchor": "end" }, svg).textContent = "L" + r;
+  for (const [c, lab] of o.xt) el("text", { x: ml + c * cw, y: mt + rows * ch + 16, "text-anchor": "middle" }, svg).textContent = lab;
+  if (o.vline != null) el("line", { x1: ml + o.vline * cw, x2: ml + o.vline * cw, y1: mt - 3, y2: mt + rows * ch + 3, stroke: css("--ink"), "stroke-width": 1.5, "stroke-dasharray": "4 3" }, svg);
+  el("text", { x: ml + (W - ml - mr) / 2, y: H - 2, "text-anchor": "middle", class: "ttl" }, svg).textContent = o.xlabel;
+  const sx = W - mr + 18, sh = rows * ch;
+  for (let i = 0; i < 40; i++) el("rect", { x: sx, y: mt + sh * (1 - (i + 1) / 40), width: 10, height: sh / 40 + 0.5, fill: color(i / 39) }, svg);
+  el("text", { x: sx + 14, y: mt + 8 }, svg).textContent = o.top;
+  if (o.mid) el("text", { x: sx + 14, y: mt + sh / 2 + 4 }, svg).textContent = o.mid;
+  el("text", { x: sx + 14, y: mt + sh }, svg).textContent = o.bot;
+  const hit = el("rect", { x: ml, y: mt, width: W - ml - mr, height: rows * ch, fill: "transparent" }, svg);
+  hit.addEventListener("mousemove", ev => { const b = svg.getBoundingClientRect(), c = Math.floor(((ev.clientX - b.left) * W / b.width - ml) / cw), r = Math.floor(((ev.clientY - b.top) * H / b.height - mt) / ch); if (c < 0 || r < 0 || c >= cols || r >= rows) return hideTip(); showTip(ev, o.tip(r, c, o.m[r][c])); });
+  hit.addEventListener("mouseleave", hideTip);
+}
+function seg(host, opts, cur, on) {
+  for (const [k, lab] of opts) { const b = document.createElement("button"); b.textContent = lab; b.dataset.k = k; b.setAttribute("aria-pressed", k === cur); b.onclick = () => { host.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); on(k); }; host.appendChild(b); }
+}
+const gateChip = (cls, txt) => `<span class="gate ${cls}">${txt}</span>`;
+const tr = F.transfers, T = (r, p) => tr.find(x => x.routers === r && x.policy === p);
+
+/* ---------- header ---------- */
+function header() {
+  const s = D.splits;
+  const spec = [["model", "Gemma 4 26B-A4B-it, QAT Q4_0 GGUF"], ["MoE", "30 layers · 128 experts · top-8"], ["cache budget", "29 / 128 slots per layer (870)"],
+    ["eval set", `LiveCodeBench v6 · ${F.n_problems} problems`], ["samples", `original ${F.samples.original} · ours ${F.samples.ours}`],
+    ["thinking / answer", "3,072 + 1,536 tokens"], ["sampling", "T 1.0 · top-k 64 · top-p 0.95"], ["traces collected", `${s.train.traces + s.dev.traces + s.eval.traces} · ${fmt(s.train.gb + s.dev.gb + s.eval.gb, 1)} GB`]];
+  $("#spec").innerHTML = spec.map(([k, v]) => `<div><span class="eyebrow">${k}</span><b>${v}</b></div>`).join("");
+  const h = F.headline, p = F.pass_at_1, lu = F.lengths_and_usage, ci = h.ratio_ci;
+  const lo = T("original", "lru"), op = T("ours", "prob_belady");
+  $("#tiles").innerHTML = [
+    `<div class="tile"><span class="eyebrow">expert transfers per sample</span><div class="big">${fmt(h.reduction, 2)}× fewer</div><div class="ba"><b>${kfmt(h.original_lru)}</b> → <b>${kfmt(h.ours_prob_belady)}</b></div><div class="sub">Original routers with LRU vs ours with ProbBelady. 95% CI of the ratio ${fmt(1 / ci.hi, 2)}–${fmt(1 / ci.lo, 2)}×.</div></div>`,
+    `<div class="tile"><span class="eyebrow">demand miss rate</span><div class="big">${pct(lo.miss_rate)} → ${pct(op.miss_rate)}</div><div class="sub">Share of expert uses not resident on the GPU. Belady with the original routing reaches ${pct(T("original", "belady").miss_rate)}, and ours with plain LRU reaches ${pct(T("ours", "lru").miss_rate)}.</div></div>`,
+    `<div class="tile"><span class="eyebrow">pass@1</span><div class="big">${pct(p.original)} → ${pct(p.ours)}</div><div class="ba"><b>${pp(p.diff_ci.diff)} pp</b>, 95% CI [${pp(p.diff_ci.lo)}, ${pp(p.diff_ci.hi)}]</div><div class="sub">${gateChip(p.equivalent_3pp ? "pass" : "fail", p.equivalent_3pp ? "within ±3 pp" : "not within ±3 pp")} The loss is on hard problems: ${pct(F.pass_at_1_by_difficulty.hard.original, 0)} → ${pct(F.pass_at_1_by_difficulty.hard.ours, 0)}.</div></div>`,
+    `<div class="tile"><span class="eyebrow">distinct experts per layer per sample</span><div class="big">${fmt(lu.distinct.original, 0)} → ${fmt(lu.distinct.ours, 0)}</div><div class="sub">Of 128. The trained routers keep each sample on a smaller set of experts, which is where the saving comes from.</div></div>`
+  ].join("");
+}
+function timeline() {
+  const g1 = D.gate1.filter(r => r.mode === "per_layer"), fifo = g1.find(r => r.row === "FIFO"), bel = g1.find(r => r.row === "Belady");
+  const rows = [
+    ["1", "Traces", "Generate, grade and trace the original model", "Kaggle 2×T4", `${D.splits.eval.samples} eval / ${D.splits.dev.samples} dev / ${D.splits.train.samples} train samples; eval pass@1 ${pct((D.splits.eval.verdicts.AC || 0) / D.splits.eval.samples)}`, gateChip("pass", "done")],
+    ["G1", "Eviction ceiling", "How far is FIFO from the optimum?", "local PC", `FIFO ${pct(fifo.miss)} → Belady ${pct(bel.miss)} (${fmt(fifo.miss / bel.miss, 2)}×)`, gateChip("pass", "passed")],
+    ["2", "Predictor + ProbBelady", "Can a learned lookahead approach Belady?", "local PC, 31.5 min", `ProbBelady ${pct(D.gate2.gate2.prob_belady.miss_rate)}; closes ${pct(D.gate2.gate2.prob_belady.gap_closed)} of the LFRU→Belady gap`, gateChip("fail", "failed")],
+    ["3", "Calibrated substitution", "Per-layer α under a KL budget", "Kaggle", `every layer picks α = 0.35; KL ${fmt(D.phase3.total_kl, 4)} of ${D.phase3.eps}`, gateChip("part", "budget slack")],
+    ["4", "Router training", "Train routers for fewer and predictable misses", "Kaggle 2×T4, 2 × 5.25 h", "dev ProbBelady miss 27.7% → 7.0%; KL 0.018", gateChip("part", "no μ = 0 run")],
+    ["5a", "Own-engine eval", "Simulator-in-the-loop generation", "Kaggle 2×T4", "4–5 tok/s; 3 of 7 configurations on 4 problems", gateChip("na", "too slow")],
+    ["5b", "Ollama eval", "Trained routers in a patched GGUF", "local RTX 5050, 4.5 h", `transfers ${fmt(F.headline.reduction, 2)}× fewer; pass@1 ${(F.pass_at_1.diff_ci.diff * 100).toFixed(1)} pp`, gateChip("fail", "quality gate failed")]];
+  $("#timeline").innerHTML = `<tr><th>#</th><th class="l">Step</th><th class="l">Question</th><th class="l">Ran on</th><th class="l">Result</th><th class="l">Gate</th></tr>` +
+    rows.map(r => `<tr><td class="num">${r[0]}</td><td class="l"><b>${r[1]}</b></td><td class="txt">${r[2]}</td><td class="l">${r[3]}</td><td class="txt">${r[4]}</td><td class="l">${r[5]}</td></tr>`).join("");
+}
+function phase1() {
+  const V = ["AC", "WA", "TLE", "RE", "no code"];
+  let h = `<tr><th>Split</th><th>Problems</th><th>Samples</th><th>Traces</th><th>Trace size</th>${V.map(v => `<th>${v}</th>`).join("")}<th>pass@1</th></tr>`;
+  for (const k of ["train", "dev", "eval"]) {
+    const s = D.splits[k], n = Object.values(s.verdicts).reduce((a, b) => a + b, 0);
+    h += `<tr><td>${k}</td><td class="num">${s.problems}</td><td class="num">${s.samples}</td><td class="num">${s.traces}</td><td class="num">${fmt(s.gb, 2)} GB</td>${V.map(v => `<td class="num">${s.verdicts[v] || 0}</td>`).join("")}<td class="num">${n ? pct((s.verdicts.AC || 0) / n) : "–"}</td></tr>`;
+  }
+  $("#splits").innerHTML = h;
+}
+function gate1() {
+  const g = D.gate1.filter(r => r.mode === "per_layer" && !r.row.includes("+")), bel = g.find(r => r.row === "Belady");
+  hbars($("#g1bars"), g.map(r => ({ label: r.row, vals: [{ v: r.miss, c: "--orig", tip: `<b>${r.row}</b><div>miss rate <b>${pct(r.miss, 2)}</b></div><div>transfers per sample <b>${kfmt(r.tpp)}</b></div><div>thinking ${pct(r.think)} · answer ${pct(r.ans)}</div>` }], after: kfmt(r.tpp) + " / sample" })),
+    { vfmt: v => pct(v, 1), tfmt: v => pct(v, 0), max: 0.4, ref: bel.miss, refLabel: "Belady", xlabel: "demand miss rate", aria: "Miss rate by eviction policy", mr: 150 });
+  const modes = ["per_layer", "allocated", "shared"], names = [...new Set(D.gate1.map(r => r.row))];
+  $("#g1tab").innerHTML = `<tr><th>Policy</th>${modes.map(m => `<th>${m.replace("_", " ")} miss</th><th>${m.replace("_", " ")} transfers</th>`).join("")}</tr>` +
+    names.map(n => `<tr><td>${n}</td>${modes.map(m => { const r = D.gate1.find(x => x.row === n && x.mode === m); return r ? `<td class="num">${pct(r.miss, 2)}</td><td class="num">${kfmt(r.tpp)}</td>` : "<td>–</td><td>–</td>"; }).join("")}</tr>`).join("");
+}
+function gate2() {
+  const g = D.gate2.gate2, rc = D.gate2.recall;
+  $("#g2kv").innerHTML = [["recall@8", fmt(rc["8"], 2)], ["recall@11", fmt(rc["11"], 2)], ["recall@16", fmt(rc["16"], 2)], ["LFRU → Belady gap closed", pct(g.prob_belady.gap_closed)], ["target", "≥ 50%"]].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join("");
+  const order = [["fifo", "FIFO"], ["lru", "LRU"], ["lfru", "LFRU"], ["prob_belady", "ProbBelady"], ["prob_belady_pf1", "+ prefetch 1"], ["prob_belady_pf4", "+ prefetch 4"], ["belady", "Belady"]];
+  hbars($("#g2bars"), order.map(([k, n]) => ({ label: n, vals: [{ v: g[k].miss_rate, c: "--orig", tip: `<b>${n}</b><div>miss rate <b>${pct(g[k].miss_rate, 2)}</b></div><div>gap closed <b>${pct(g[k].gap_closed)}</b></div>` }] })),
+    { vfmt: v => pct(v, 1), tfmt: v => pct(v, 0), max: 0.4, xlabel: "demand miss rate", aria: "Gate 2 miss rates", mr: 60 });
+}
+function phase3() {
+  const P = D.phase3, nT = P.thetas.length;
+  const sum = (m, j) => m.reduce((s, r) => s + r[j], 0);
+  $("#p3tab").innerHTML = `<tr><th style="text-transform:none">α</th><th>misses saved per token (all layers)</th><th>output KL (all layers)</th><th>layers choosing it</th></tr>` +
+    P.thetas.map((t, j) => `<tr><td class="num">${t.alpha}</td><td class="num">${fmt(sum(P.dmiss, j), 1)}</td><td class="num">${fmt(sum(P.kl, j), 4)}</td><td class="num">${P.choice.filter(c => c === j).length} / ${P.choice.length}</td></tr>`).join("");
+  $("#p3note").textContent = `Even the strongest α costs only ${fmt(P.total_kl, 4)} total KL, well within ε = ${P.eps}, so the constraint never binds (shadow price ${P.price}). Every layer takes α = 0.35, which makes "calibrated" the same as uniform SMoE at α = 0.35. It saves about ${fmt(P.saved, 1)} misses per token on dev. Because this rule depends on the live cache state, it needs the own-engine evaluation; it was in the Phase 5a matrix but didn't finish there, so its pass@1 is unmeasured.`;
+}
+function phase4() {
+  const by = new Map(); D.phase4.forEach(m => by.set(m.step, m)); const M = [...by.values()].sort((a, b) => a.step - b.step);
+  const host = $("#p4charts"); host.innerHTML = "";
+  const charts = [["ProbBelady transfers per dev trace", m => m.transfers_prob, v => kfmt(v)], ["Belady (optimal) misses per dev trace", m => m.belady_misses, v => kfmt(v)],
+    ["Output KL vs the original", m => m.output_kl, v => fmt(v, 3)], ["Expert-usage entropy (nats)", m => m.usage_entropy, v => fmt(v, 2)]];
+  // lay out all four panels first, so each chart is drawn at its final width
+  const panels = charts.map(([title]) => { const p = document.createElement("div"); p.className = "panel"; p.innerHTML = `<h3>${title}</h3><div></div>`; host.appendChild(p); return p; });
+  charts.forEach(([title, f, yf], i) => {
+    const p = panels[i], vals = M.map(f), ymax = niceMax(Math.max(...vals));
+    lines(p.lastChild, [{ name: "ours", c: "--ours", pts: M.map(m => [m.step, f(m)]) }], { W: 360, H: 200, mr: 14, ymax, yfmt: v => yf(v), xt: [0, 100, 200, 300, 400], xlabel: "optimizer step", dots: true, tipx: x => `step ${x}`, aria: title });
+  });
+  const a = M[0], b = M[M.length - 1];
+  const rows = [["ProbBelady transfers", "transfers_prob", kfmt], ["LRU misses", "lru_misses", kfmt], ["Belady misses (inherent)", "belady_misses", kfmt], ["gap = ProbBelady − Belady", "gap", kfmt],
+    ["gap ÷ Belady", null, null], ["miss rate (ProbBelady)", "miss_rate_prob", v => pct(v, 2)], ["output KL", "output_kl", v => fmt(v, 4)], ["usage entropy (nats)", "usage_entropy", v => fmt(v, 2)]];
+  $("#p4tab").innerHTML = `<tr><th>Metric</th><th>step 0 (original)</th><th>step ${b.step} (trained)</th><th>change</th></tr>` + rows.map(([n, k, f]) => {
+    const va = k ? a[k] : a.gap / a.belady_misses, vb = k ? b[k] : b.gap / b.belady_misses, ff = f || (v => fmt(v, 2) + "×");
+    const ch = k === "output_kl" ? `${fmt(vb / va, 0)}× higher` : vb < va ? `${fmt(va / vb, 2)}× lower` : `${fmt(vb / va, 2)}× higher`;
+    return `<tr><td>${n}</td><td class="num">${ff(va)}</td><td class="num">${ff(vb)}</td><td class="num">${ch}</td></tr>`;
+  }).join("");
+}
+function phase5() {
+  const nm = { original: "original routers", ours_lam010_mu010: "ours (λ 0.1, μ 0.1)", smoe_a020: "SMoE α 0.2" };
+  $("#p5tab").innerHTML = `<tr><th>Configuration</th><th>pass@1</th><th>transfers / sample</th><th>miss rate</th><th>Belady</th><th>vs Belady</th><th>thinking</th></tr>` +
+    D.phase5.map(r => `<tr><td>${nm[r.name] || r.name}</td><td class="num">${pct(r.pass_at_1, 0)}</td><td class="num">${kfmt(r.transfers_per_problem)}</td><td class="num">${pct(r.miss_rate)}</td><td class="num">${kfmt(r.belady)}</td><td class="num">+${pct(r.vs_belady, 0)}</td><td class="num">${fmt(r.think_len, 0)}</td></tr>`).join("");
+}
+
+/* ---------- final ---------- */
+function finalCharts() {
+  ["#lg1", "#lg2", "#lg3", "#lg4"].forEach(legend2);
+  const P = F.pass_at_1_by_difficulty;
+  const g = [["easy", P.easy], ["medium", P.medium], ["hard", P.hard], ["all", { problems: F.n_problems, original: F.pass_at_1.original, ours: F.pass_at_1.ours }]];
+  hbars($("#passbars"), g.map(([k, v]) => ({ label: `${k} (${v.problems})`, vals: [{ v: v.original, c: "--orig", tip: `<b>${k}</b>, original: <b>${pct(v.original)}</b>` }, { v: v.ours, c: "--ours", tip: `<b>${k}</b>, ours: <b>${pct(v.ours)}</b>` }],
+    after: `${v.ours - v.original >= 0 ? "+" : ""}${((v.ours - v.original) * 100).toFixed(1)} pp` })), { vfmt: v => pct(v, 1), tfmt: v => pct(v, 0), max: 1, aria: "pass@1 by difficulty", mr: 130, ml: 100 });
+  const c = F.pass_at_1.diff_ci;
+  $("#passkv").innerHTML = [["difference (ours − original)", `${(c.diff * 100).toFixed(1)} pp`], ["95% CI, paired over problems", `[${pp(c.lo)}, ${pp(c.hi)}] pp`], ["equivalent within ±3 pp", F.pass_at_1.equivalent_3pp ? "yes" : "no"]].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join("");
+  const pols = ["fifo", "lru", "lfru", "prob_belady", "belady"], R = F.ratio_ours_over_original;
+  hbars($("#trbars"), pols.map(p => { const o = T("original", p), u = T("ours", p); return { label: POL[p], vals: [
+    { v: o.transfers_per_sample, c: "--orig", tip: `<b>${POL[p]}</b>, original<div>transfers <b>${kfmt(o.transfers_per_sample)}</b> · miss ${pct(o.miss_rate)}</div>` },
+    { v: u.transfers_per_sample, c: "--ours", tip: `<b>${POL[p]}</b>, ours<div>transfers <b>${kfmt(u.transfers_per_sample)}</b> · miss ${pct(u.miss_rate)}</div>` }],
+    after: `${fmt(R[p].ratio, 2)} [${fmt(R[p].lo, 2)}–${fmt(R[p].hi, 2)}]` }; }), { vfmt: kfmt, tfmt: kfmt, aria: "Transfers per sample by policy", mr: 170, ml: 90 });
+  const lu = F.lengths_and_usage, V = F.verdicts;
+  const lr = [["tokens per sample", lu.tokens, v => fmt(v, 0)], ["thinking tokens", lu.think, v => fmt(v, 0)], ["thinking budget hit", lu.budget_hit, v => pct(v)], ["answer truncated", lu.answer_truncated, v => pct(v)],
+    ["distinct experts / layer", lu.distinct, v => fmt(v, 1)]];
+  const vs = ["AC", "WA", "TLE", "RE", "no code"], tot = s => Object.values(V[s]).reduce((a, b) => a + b, 0);
+  $("#lentab").innerHTML = `<tr><th></th><th>original</th><th>ours</th></tr>` + lr.map(([n, v, f]) => `<tr><td>${n}</td><td class="num">${f(v.original)}</td><td class="num">${f(v.ours)}</td></tr>`).join("") +
+    vs.map(k => `<tr><td>${k}</td><td class="num">${V.original[k] || 0} (${pct((V.original[k] || 0) / tot("original"), 0)})</td><td class="num">${V.ours[k] || 0} (${pct((V.ours[k] || 0) / tot("ours"), 0)})</td></tr>`).join("");
+  const po = F.paired_outcomes_same_seed, n = po.both + po.only_original + po.only_ours + po.neither;
+  $("#paired").innerHTML = [["sample pairs", n], ["both solved", po.both], ["only original solved", po.only_original], ["only ours solved", po.only_ours], ["neither solved", po.neither]].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join("");
+  $("#finaldir").textContent = D.final_dir;
+}
+let pol = "lru", scale = "shared";
+function heats() {
+  const a = H.original.rel[pol], b = H.ours.rel[pol], mx = m => Math.max(1e-9, ...m.flat());
+  const shared = Math.max(mx(a), mx(b));
+  const xt = [0, 10, 20, 30, 40, 50].map(c => [c, c * 2 + "%"]);
+  const mk = (host, m, side) => heatmap($(host), { m, xt, xlabel: "position in the generated output", vmax: scale === "shared" ? shared : mx(m), top: fmt(scale === "shared" ? shared : mx(m), 2), bot: "0",
+    aria: `${SIDE[side].name}: ${POL[pol]} misses per token by layer and position`,
+    tip: (r, c, v) => `<div>Layer ${r} · ${c * 2}–${c * 2 + 2}% of the output</div><div>${SIDE[side].name}, ${POL[pol]}: <b>${fmt(v, 2)}</b> misses per token (of 8)</div>` });
+  mk("#heat-orig", a, "original"); mk("#heat-ours", b, "ours");
+  $("#h-orig-n").textContent = `${H.original.n} traces · ${POL[pol]} · miss rate ${pct(H.original.rate[pol])}`;
+  $("#h-ours-n").textContent = `${H.ours.n} traces · ${POL[pol]} · miss rate ${pct(H.ours.rate[pol])}`;
+  const ratio = a.map((row, r) => row.map((v, c) => v > 0 ? b[r][c] / v : 1));
+  // log2 ratio mapped to [-2, 2] -> [0, 1]; 1 (no change) sits at the neutral midpoint
+  const lg = v => Math.log2(Math.max(v, 1e-6));
+  heatmap($("#heat-ratio"), { m: ratio.map(r => r.map(lg)), xt, xlabel: "position in the generated output", vmin: -3, vmax: 3, color: divColor, top: "8×", mid: "1×", bot: "1/8×",
+    aria: "Ratio of misses, ours over original", tip: (r, c, v) => `<div>Layer ${r} · ${c * 2}–${c * 2 + 2}%</div><div>ours ÷ original: <b>${fmt(Math.pow(2, v), 2)}×</b></div><div>${fmt(a[r][c], 2)} → ${fmt(b[r][c], 2)} misses/token</div>` });
+  const lr = H.original.layer_rate[pol], ur = H.ours.layer_rate[pol];
+  lines($("#layerline"), [{ name: "Original", c: "--orig", pts: lr.map((v, i) => [i, v]) }, { name: "Ours", c: "--ours", pts: ur.map((v, i) => [i, v]) }],
+    { yfmt: v => pct(v, 0), xt: [0, 5, 10, 15, 20, 25, 29], xlabel: "layer", tipx: x => `Layer ${x} · ${POL[pol]}`, ymax: niceMax(Math.max(...lr, ...ur)), aria: "Miss rate by layer" });
+  let wi = 0, wv = 1; ur.forEach((v, i) => { if (lr[i] > 0 && v / lr[i] < wv) { wv = v / lr[i]; wi = i; } });
+  let bi = 0, bv = 0; ur.forEach((v, i) => { if (lr[i] > 0 && v / lr[i] > bv) { bv = v / lr[i]; bi = i; } });
+  $("#layernote").textContent = `${POL[pol]}: the largest cut is at layer ${wi} (${fmt(1 / wv, 1)}× fewer misses), the smallest at layer ${bi} (${fmt(1 / bv, 1)}×).`;
+}
+function usage() {
+  const cum = U => U.map(row => { const s = [...row].sort((x, y) => y - x); let a = 0; return s.map(v => (a += v)); });
+  const co = cum(H.original.usage), cu = cum(H.ours.usage);
+  const xt = [1, 16, 29, 48, 64, 96, 128].map(k => [k - 0.5, String(k)]);
+  for (const [host, m, side] of [["#use-orig", co, "original"], ["#use-ours", cu, "ours"]])
+    heatmap($(host), { m, xt, xlabel: "experts, most to least used (top k)", vmax: 1, top: "100%", bot: "0%", vline: 29, aria: `${SIDE[side].name}: cumulative expert usage`,
+      tip: (r, c, v) => `<div>Layer ${r} · top ${c + 1} experts</div><div>${SIDE[side].name}: <b>${pct(v)}</b> of routings</div>` });
+  const k90 = m => m.map(row => row.findIndex(v => v >= 0.9) + 1);
+  const a = k90(co), b = k90(cu);
+  lines($("#cover"), [{ name: "Original", c: "--orig", pts: a.map((v, i) => [i, v]) }, { name: "Ours", c: "--ours", pts: b.map((v, i) => [i, v]) }],
+    { yfmt: (v, t) => t ? `${v} experts` : fmt(v, 0), xt: [0, 5, 10, 15, 20, 25, 29], xlabel: "layer", tipx: x => `Layer ${x}`, ymax: 128, aria: "Experts covering 90% of routings" });
+}
+let sortKey = "ratio", sortDir = -1;
+function ptable() {
+  const P = new Map();
+  for (const side of ["original", "ours"]) for (const s of H[side].samples) {
+    const p = P.get(s.p) || { p: s.p, d: s.d, original: [], ours: [] }; p[side].push(s); P.set(s.p, p);
+  }
+  const mean = (a, f) => a.length ? a.reduce((x, y) => x + f(y), 0) / a.length : null;
+  const rows = [...P.values()].map(p => ({ p: p.p, d: p.d, no: p.original.length, nu: p.ours.length, ao: mean(p.original, s => s.v === "AC" ? 1 : 0), au: mean(p.ours, s => s.v === "AC" ? 1 : 0),
+    lo: mean(p.original, s => s.lru), ou: mean(p.ours, s => s.prob_belady), to: mean(p.original, s => s.T), tu: mean(p.ours, s => s.T) }));
+  rows.forEach(r => { r.ratio = r.lo && r.ou != null ? r.lo / r.ou : null; r.dp = r.au != null && r.ao != null ? r.au - r.ao : null; });
+  const dOrd = { easy: 0, medium: 1, hard: 2 };
+  const cols = [["p", "Problem", "l"], ["d", "Difficulty", "l"], ["ao", "pass original"], ["au", "pass ours"], ["dp", "Δ pass"], ["to", "tokens orig."], ["tu", "tokens ours"], ["lo", "orig. LRU transfers"], ["ou", "ours ProbBelady"], ["ratio", "reduction"]];
+  const key = r => sortKey === "d" ? dOrd[r.d] : r[sortKey];
+  rows.sort((x, y) => { const a = key(x), b = key(y); if (a == null) return 1; if (b == null) return -1; return (a < b ? -1 : a > b ? 1 : 0) * sortDir; });
+  const cell = (r, k) => k === "p" ? r.p : k === "d" ? `<span class="chip ${r.d}">${r.d}</span>` : k === "ao" ? `${pct(r.ao, 0)} <span class="note">(${r.no})</span>` : k === "au" ? `${pct(r.au, 0)} <span class="note">(${r.nu})</span>` :
+    k === "dp" ? (r.dp == null ? "–" : `${r.dp > 0 ? "+" : ""}${Math.round(r.dp * 100)} pp`) : k === "ratio" ? (r.ratio ? fmt(r.ratio, 1) + "×" : "–") : k === "to" || k === "tu" ? fmt(r[k], 0) : r[k] == null ? "–" : kfmt(r[k]);
+  $("#ptab").innerHTML = `<thead><tr>${cols.map(([k, n, c]) => `<th class="sort ${c || ""}" data-k="${k}">${n}${sortKey === k ? (sortDir > 0 ? " ↑" : " ↓") : ""}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => `<tr>${cols.map(([k, , c]) => `<td class="${c ? c : "num"}">${cell(r, k)}</td>`).join("")}</tr>`).join("") + "</tbody>";
+  $("#ptab").querySelectorAll("th").forEach(th => th.onclick = () => { const k = th.dataset.k; sortDir = sortKey === k ? -sortDir : (k === "p" || k === "d" ? 1 : -1); sortKey = k; ptable(); });
+}
+function renderAll() { header(); timeline(); phase1(); gate1(); gate2(); phase3(); phase4(); phase5(); finalCharts(); heats(); usage(); ptable(); }
+seg($("#f-pol"), [["fifo", "FIFO"], ["lru", "LRU"], ["lfru", "LFRU"], ["prob_belady", "ProbBelady"], ["belady", "Belady"]], pol, k => { pol = k; heats(); });
+seg($("#f-scale"), [["shared", "Shared"], ["own", "Each its own"]], scale, k => { scale = k; heats(); });
+renderAll();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
+let lastW = innerWidth, rt; addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rt); rt = setTimeout(renderAll, 150); });
+</script>
+</body>
+</html>
