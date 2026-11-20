@@ -1,0 +1,590 @@
+% Router training: the four losses, where they are back-propagated, trainable parameters and training memory.
+% Code excerpts are copied from moe-cache/ with their real line numbers. Build: python build_speaker_decks.py
+% (builds this file too), or xelatex router_training.tex twice.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{Cambria}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=0.92]
+\usepackage{unicode-math}
+\setmathfont{Cambria Math}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs,array,tabularx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+
+\definecolor{navy}{HTML}{002060}
+\definecolor{orig}{HTML}{4472C4}
+\definecolor{ours}{HTML}{ED7D31}
+\definecolor{grad}{HTML}{C0392B}
+\definecolor{muted}{HTML}{5F6B7A}
+\definecolor{soft}{HTML}{F3F5F9}
+\definecolor{rule}{HTML}{C9D1DD}
+
+\titleformat{\section}{\sffamily\Large\bfseries\color{navy}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{navy}}{\thesubsection}{0.6em}{}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}  % long code identifiers cannot be hyphenated
+\sloppy
+\setlist{itemsep=0.2em,topsep=0.3em}
+
+\lstdefinestyle{py}{
+  language=Python, basicstyle=\ttfamily\footnotesize, keywordstyle=\color{navy}\bfseries,
+  commentstyle=\color{muted}\itshape, stringstyle=\color{orig!70!black}, showstringspaces=false,
+  numbers=left, numberstyle=\ttfamily\scriptsize\color{muted}, numbersep=6pt, xleftmargin=2.2em,
+  frame=single, rulecolor=\color{rule}, backgroundcolor=\color{soft}, framesep=4pt,
+  columns=fullflexible, keepspaces=true, breaklines=true, aboveskip=0.6em, belowskip=0.6em}
+\lstset{style=py}
+\newcommand{\file}[1]{{\ttfamily\small\color{navy}#1}}
+\newcommand{\Lkl}{\mathcal{L}_{\mathrm{KL}}}
+\newcommand{\Lmiss}{\mathcal{L}_{\mathrm{miss}}}
+\newcommand{\Lpred}{\mathcal{L}_{\mathrm{pred}}}
+\newcommand{\Lutil}{\mathcal{L}_{\mathrm{util}}}
+\newcommand{\note}[1]{\par\smallskip{\small\color{muted}#1}\par}
+
+\title{\sffamily\bfseries\color{navy}Router training\\[0.3em]
+  \large the four losses, where they are back-propagated,\\ trainable parameters and training memory}
+\author{\sffamily Group 10 \textperiodcentered{} Predictable, not sticky: cache-aware routing for offloaded MoE}
+\date{\sffamily\small Code references are to \texttt{Project/moe-cache/}; line numbers are those of the files.}
+
+\begin{document}
+\maketitle
+
+\noindent The routers of Gemma~4 26B-A4B are trained with
+\[
+  \mathcal{L} \;=\; \Lkl \;+\; \lambda\,\Lmiss \;+\; \mu\,\Lpred \;+\; \nu\,\Lutil,
+  \qquad \lambda=\mu=\nu=0.1 ,
+\]
+on teacher-forced windows of recorded answers. This note gives each term mathematically and in code, shows which
+tensors it reaches by back-propagation, and ends with the trainable-parameter count and the memory needed for
+training. The short version: \textbf{only $\Lkl$ back-propagates through the network, and it can only re-weight the
+experts a token already picked. $\Lmiss$, $\Lpred$ and $\Lutil$ act directly on each layer's 128-way routing softmax,
+using detached inputs and constant targets from the simulator and the predictor.}
+
+\tableofcontents
+
+% =====================================================================================================================
+\section{Notation, the router, and what is trainable}
+
+$W$ is the window length (1{,}024 tokens), $L=30$ layers, $E=128$ experts per layer, $H=2{,}816$ the hidden size,
+$K=8$ experts per token, $V=262{,}144$ the vocabulary. $t$ indexes window tokens and $l$ layers.
+
+\paragraph{The router} (\file{docs/router.md}, \file{moecache/model/gemma4\_router.py}). For the residual $r_{t,l}$ that
+enters the MoE block of layer $l$:
+\begin{align*}
+  z_{t,l} &= A_l\big(\operatorname{RMSNorm}(r_{t,l}) \odot \sigma_l\big)\,H^{-1/2} \in \mathbb{R}^{E}
+     && \text{router logits; } A_l\in\mathbb{R}^{E\times H},\ \sigma_l\in\mathbb{R}^{H}\\
+  \pi_{t,l} &= \operatorname{softmax}(z_{t,l})
+     && \text{routing distribution over all 128 experts}\\
+  S_{t,l} &= \operatorname{top}_8(\pi_{t,l})
+     && \text{hard routes (not differentiable)}\\
+  w_{t,l,i} &= \frac{\pi_{t,l,i}}{\sum_{j\in S_{t,l}}\pi_{t,l,j}}\; s_{l,i},\quad i\in S_{t,l}
+     && \text{mixing weights; } s_l\in\mathbb{R}^{E}\text{ the per-expert scale}\\
+  y_{t,l} &= \textstyle\sum_{i\in S_{t,l}} w_{t,l,i}\;\mathrm{Expert}_{l,i}(x_{t,l})
+     && \text{MoE output (\file{model/load.py}, line 135)}
+\end{align*}
+
+\paragraph{Trainable parameters.} Per layer $\theta_l=(A_l,\sigma_l,s_l)$, i.e.\ the GGUF tensors
+\texttt{ffn\_gate\_inp.weight}, \texttt{ffn\_gate\_inp.scale} and \texttt{ffn\_down\_exps.scale}. Everything else
+(experts, attention, norms, the shared MLP, embeddings and LM head) is created with \texttt{requires\_grad=False}
+(\file{model/load.py}, line 241), so gradients pass \emph{through} those weights but never update them.
+
+\begin{lstlisting}[firstnumber=364]
+    params = []
+    for r in eng.routers:
+        for p in (r.proj.weight, r.scale, r.per_expert_scale):
+            p.requires_grad_(True)
+            params.append(p)
+    opt = torch.optim.AdamW(params, lr=cfg.lr, weight_decay=0.0)
+\end{lstlisting}
+\note{\file{moecache/train/train\_router.py}, lines 364--369. The parameter count is in Section~\ref{sec:params}.}
+
+% =====================================================================================================================
+\section{The forward pass of one training window}
+
+Each training step draws a train trace: the prompt plus an answer the original model generated, with the teacher's
+next-token distribution stored for every answer token. A random window of $W$ answer tokens starting at position
+$a$ is chosen (\texttt{train\_sequence}, lines 192--195). \texttt{forward\_window} then runs the model twice over the
+sequence:
+
+\begin{lstlisting}[firstnumber=121]
+    cache = eng.new_cache()
+    with torch.no_grad():
+        for i in range(0, a, 3072):
+            eng.forward(torch.tensor([ids[i : min(i + 3072, a)]], device=eng.devices[0]), cache=cache)
+    pre = collect(s)
+    s.reset()
+    s.capture_input = True
+    frozen = FrozenCache(config=eng.cfg)
+    frozen.layers = cache.layers
+    eng.enable_checkpointing()
+    x = torch.tensor([ids[a : a + W]], device=eng.devices[0])
+    h = eng.forward(x, cache=frozen)[0]
+    eng.disable_checkpointing()
+\end{lstlisting}
+\note{\file{moecache/train/train\_router.py}, lines 121--133.}
+
+\begin{itemize}
+  \item \textbf{Prefix} (tokens $<a$): run under \texttt{torch.no\_grad()}. It only fills the KV cache and records the
+        routes, so the prefix contributes no gradient.
+  \item \textbf{Window} (tokens $a,\dots,a+W-1$): run with autograd on, with every decoder layer wrapped in activation
+        checkpointing (\texttt{CheckpointedLayer}, \file{model/load.py}, lines 193--203). The window attends to the
+        prefix through \texttt{FrozenCache}, which returns the prefix keys and values \emph{detached}:
+\begin{lstlisting}[firstnumber=187]
+        return (
+            torch.cat([lay.keys.detach().to(key_states.device), key_states], dim=-2),
+            torch.cat([lay.values.detach().to(value_states.device), value_states], dim=-2),
+        )
+\end{lstlisting}
+        \vspace{-0.4em}\note{\file{moecache/model/load.py}, lines 187--190. Gradients are therefore truncated at the window
+        start: truncated back-propagation through time.}
+  \item \textbf{Router inputs, detached.} During the window, each hooked router also stores a detached copy of its
+        input (\file{model/gemma4\_router.py}, line 95):
+\begin{lstlisting}[firstnumber=94]
+        if s.capture_input:
+            s.inputs[l].append(hidden.detach())
+\end{lstlisting}
+        \vspace{-0.4em}The three cache terms are computed from these detached copies, which is why they never
+        back-propagate through the network.
+\end{itemize}
+
+There are therefore \textbf{two gradient paths}. The \emph{long} path, used only by $\Lkl$, runs through all window
+layers. The \emph{short} path, used by $\Lmiss$, $\Lpred$ and $\Lutil$, runs from the loss to $\pi_{t,l}$, then to
+$z_{t,l}$, then to $\theta_l$ of the same layer. Figure~\ref{fig:flow} shows both.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=rule, fill=soft, rounded corners=3pt, align=center, font=\small\sffamily, inner sep=4pt, minimum height=2.1em},
+  hot/.style={box, draw=ours, fill=ours!10},
+  cst/.style={box, draw=muted, fill=white, dashed},
+  loss/.style={box, draw=navy, fill=navy!6, font=\small\sffamily\bfseries},
+  fwd/.style={-{Stealth[length=2mm]}, draw=muted, line width=0.6pt},
+  bwd/.style={-{Stealth[length=2.2mm]}, draw=grad, line width=1.1pt},
+  lab/.style={font=\scriptsize\sffamily, color=muted}]
+  \node[box, text width=2.6cm] (pre) {prefix tokens\\\texttt{no\_grad}};
+  \node[box, text width=2.6cm, below=0.5cm of pre] (kv) {prefix KV\\detached};
+  \node[box, text width=3.4cm, right=0.9cm of pre, minimum height=4.2em] (win) {window: 30 checkpointed layers\\
+     each: router $\theta_l$ $\to$ $S,w$ $\to$ experts (frozen)};
+  \node[box, text width=2.2cm, right=0.8cm of win] (head) {LM head\\(frozen)};
+  \node[loss, right=0.7cm of head] (kl) {$\Lkl$};
+  \node[hot, text width=3.4cm, below=1.5cm of win] (pi) {$\pi_{t,l}=\operatorname{softmax}(z_{t,l})$\\on detached router inputs};
+  \node[cst, text width=2.6cm, left=0.9cm of pi] (sim) {simulator $\to C_{t,l}$\\predictor $\to \hat P_{t,l}$\\(constants)};
+  \node[loss, right=0.8cm of pi, text width=2.7cm] (cl) {$\Lmiss,\ \Lpred,\ \Lutil$};
+  \draw[fwd] (pre) -- (win);
+  \draw[fwd] (pre) -- (kv);
+  \draw[fwd] (kv.east) -- node[lab, below, pos=0.45]{read only} (win.south west);
+  \draw[fwd] (win) -- node[lab, above]{$h_t$} (head);
+  \draw[fwd] (head) -- (kl);
+  \draw[fwd] (win.south) -- node[lab, right]{detached inputs} (pi.north);
+  \draw[fwd] (sim) -- (pi);
+  \draw[fwd] (pi) -- (cl);
+  \draw[bwd] (kl.north) .. controls +(0,0.9) and +(0,0.9) .. node[lab, above, color=grad]{long path: through all window layers into every $\theta_l$} (win.north);
+  \draw[bwd] (cl.south) .. controls +(0,-0.8) and +(0,-0.8) .. node[lab, below, color=grad]{short path: $\pi\to z\to\theta_l$ of the same layer} (pi.south);
+\end{tikzpicture}
+\caption{Forward data flow (grey) and gradient flow (red). Dashed boxes are computed without gradients and enter the
+losses as constants.}
+\label{fig:flow}
+\end{figure}
+
+% =====================================================================================================================
+\section{\texorpdfstring{$\Lkl$}{L\_KL}: keep the outputs}
+
+\paragraph{Math.} For each window token, the stored teacher distribution is the original model's top-64 tokens
+$\mathcal{V}_t$ with log-probabilities $\log p_t(v)$, plus one tail bucket holding the rest of the mass. The student
+log-probabilities on the same set are
+\[
+  \log q_t(v) = \operatorname{log\,softmax}\big(\operatorname{head}(h_t)\big)_v\quad (v\in\mathcal{V}_t),\qquad
+  \log q_t(\mathrm{tail}) = \log\Big(1-\sum_{v\in\mathcal{V}_t} q_t(v)\Big),
+\]
+and the loss is the forward KL from teacher to student, averaged over the window:
+\[
+  \Lkl \;=\; \frac{1}{W}\sum_{t}\;\sum_{v\in\mathcal{V}_t\cup\{\mathrm{tail}\}} p_t(v)\,\big(\log p_t(v)-\log q_t(v)\big)
+  \;=\; \frac{1}{W}\sum_t \mathrm{KL}\big(p_t\,\Vert\,q_t\big).
+\]
+
+\paragraph{Code.} The student side is computed in checkpointed 128-token chunks, so the $W\times V$ logits never exist
+all at once:
+\begin{lstlisting}[firstnumber=175]
+    def f(hc, ic):
+        lp = eng.logits(hc).log_softmax(-1).gather(-1, ic)
+        return lp
+
+    tops = []
+    for a in range(0, h.shape[0], 128):
+        tops.append(checkpoint(f, h[a : a + 128], ids64[a : a + 128], use_reentrant=False))
+    top = torch.cat(tops, 0)
+    tail = torch.log1p(-top.exp().sum(-1).clamp(max=1 - 1e-6))
+\end{lstlisting}
+\note{\file{moecache/train/train\_router.py}, lines 175--183 (\texttt{head\_student}).}
+\begin{lstlisting}[firstnumber=9]
+def kl_output(student_logp_top, student_logp_tail, teacher_lp, teacher_tail):
+    """Mean KL(teacher || student) over positions, on the teacher's top-64 log-probs [N, 64] plus a tail bucket."""
+    p_t = torch.cat([teacher_lp.exp(), teacher_tail[..., None].exp()], -1)
+    t = torch.cat([teacher_lp, teacher_tail[..., None]], -1)
+    s = torch.cat([student_logp_top, student_logp_tail[..., None]], -1)
+    return (p_t * (t - s)).sum(-1).mean()
+\end{lstlisting}
+\note{\file{moecache/train/losses.py}, lines 9--14; called at \file{train\_router.py}, lines 197--201.}
+
+\paragraph{Where it is back-propagated: the long path.}
+\begin{gather*}
+  \Lkl \to \text{LM head (frozen)} \to h_t \to \text{30 checkpointed layers} \to {}\\
+  y_{t,l}=\textstyle\sum_{i\in S} w_{t,l,i}\,\mathrm{Expert}_{l,i}(x_{t,l}) \;\to\; w_{t,l} \;\to\; z_{t,l},\,s_l \;\to\; \theta_l .
+\end{gather*}
+The gradient reaches every layer's router: directly through that layer's mixing weights, and indirectly through
+every later layer, via the residual stream and attention over earlier window tokens. It stops at the window start
+(detached KV) and does not enter the prefix (\texttt{no\_grad}). During backward each checkpointed layer is recomputed,
+with route capture switched off (\file{train\_router.py}, line 140).
+
+\paragraph{Consequence: $\Lkl$ cannot move probability to unselected experts.} The renormalisation over $S$ cancels the
+softmax denominator:
+\[
+  \frac{\pi_{t,l,i}}{\sum_{j\in S}\pi_{t,l,j}}
+  = \frac{e^{z_{t,l,i}}/\sum_{e}e^{z_{t,l,e}}}{\sum_{j\in S}e^{z_{t,l,j}}/\sum_{e}e^{z_{t,l,e}}}
+  = \frac{e^{z_{t,l,i}}}{\sum_{j\in S}e^{z_{t,l,j}}}
+  \quad\Longrightarrow\quad
+  \frac{\partial \Lkl}{\partial z_{t,l,e}} = 0\quad\text{for } e\notin S_{t,l}.
+\]
+The top-8 selection itself is not differentiable. So $\Lkl$ only re-weights the 8 experts already picked, and
+moving routing mass onto \emph{other} experts is done entirely by the three cache terms. $\Lkl$ is also the only term
+that trains the per-expert scale $s_l$, because $s_l$ appears in $w$ but not in $\pi$.
+
+% =====================================================================================================================
+\section{The resident sets: computed, never differentiated}
+
+The cache terms need $C_{t,l}$, the experts resident on the GPU at the start of each event. These come from replaying
+the \emph{student's own} hard routes through 29 slots per layer with the deployed policy (ProbBelady):
+\begin{lstlisting}[firstnumber=204]
+    at = window_trace(out, P, a, W, z["phases"].astype(np.uint8))
+    pre = prefill_steps(at.prompt_routes)
+    pol = cfg.deployed_policy
+    if pol == "prob_belady" and predictor is not None:
+        scores = predict_trace(predictor, at, device=device)
+        res = simulate(at.routes, pol, capacity=_cap(cfg), prefill=pre, scores=scores, record_resident=True)
+\end{lstlisting}
+\begin{lstlisting}[firstnumber=215]
+    resident = torch.as_tensor(np.stack([res.resident[l][wt:] for l in range(eng.L)], 1).astype(bool), device=device)
+\end{lstlisting}
+\note{\file{moecache/train/train\_router.py}, lines 204--215. The simulator is numba code over numpy arrays, so
+\texttt{resident} is a constant tensor. The predictor's forecast \texttt{scores} ($\hat P$) is also numpy.}
+
+The routing distributions for the cache terms are recomputed from the \emph{detached} router inputs, so each depends
+only on its own layer's $\theta_l$. The two gates come from stored data:
+\begin{lstlisting}[firstnumber=218]
+    pi = torch.stack([LS.router_probs(eng.routers[l].logits_of(out.inputs[l])) for l in range(eng.L)], 1)  # [W, L, E]
+    del out.inputs
+    rg = (
+        torch.as_tensor(rank_mask(z["top_idx"][wt : wt + W], cfg.r0), device=device)
+        if cfg.rank_gating
+        else torch.zeros(pi.shape, dtype=bool, device=device)
+    )
+    tg_all = token_gate(z["teacher_lp"], z["teacher_tail"])
+\end{lstlisting}
+\note{\file{moecache/train/train\_router.py}, lines 218--225.}
+
+\begin{itemize}
+  \item \textbf{Rank gate} $R_{t,l}$: the original router's top $r_0=3$ experts for that event. They are never
+        penalised (\texttt{rank\_mask}, \file{train/teacher\_cache.py}, lines 20--28).
+  \item \textbf{Token gate} $g_t = 1-\tilde H_{t-1}$, where $\tilde H$ is the teacher's entropy over its top-64 plus the
+        tail, divided by $\log 65$, and $g_0=1$. Right after an uncertain step, the routing penalty is small
+        (\texttt{token\_gate}, \file{train/teacher\_cache.py}, lines 15--17).
+  \item \textbf{Layer weights} $\omega_l$, with mean 1, are the misses saved per unit of KL measured in Phase~3
+        (\texttt{layer\_weights\_from\_allocation}, \file{routing/allocate\_kl.py}, lines 23--33).
+\end{itemize}
+
+% =====================================================================================================================
+\section{\texorpdfstring{$\Lmiss$}{L\_miss}: the expected miss}
+
+\paragraph{Math.} Let $a_{t,l,e}=\mathbb{1}[e\notin C_{t,l}]\,\mathbb{1}[e\notin R_{t,l}]$, which is 1 for experts
+that are not resident and not protected. Then
+\[
+  \Lmiss = \frac{1}{W L}\sum_{t}\sum_{l}\; g_t\,\omega_l \sum_{e} a_{t,l,e}\,\pi_{t,l}(e),
+\]
+the expected number of non-resident picks under the router's own distribution, a smooth surrogate for the misses.
+
+\paragraph{Code.}
+\begin{lstlisting}[firstnumber=28]
+    per_expert = pi * (~resident).float() * (~rank_gate).float()
+    per_event = per_expert.sum(-1)  # [T, L]
+    if layer_weight is not None:
+        per_event = per_event * layer_weight
+    return (per_event * token_gate[..., None]).mean()
+\end{lstlisting}
+\note{\file{moecache/train/losses.py}, lines 28--32 (\texttt{expected\_miss}); called at \file{train\_router.py}, line 227.}
+
+\paragraph{Gradient (short path).} $\Lmiss$ is linear in $\pi$. With $c=g_t\omega_l/(WL)$ and the softmax Jacobian
+$\partial\pi_e/\partial z_k=\pi_e(\delta_{ek}-\pi_k)$:
+\[
+  \frac{\partial \Lmiss}{\partial z_{t,l,k}} \;=\; c\;\pi_{t,l}(k)\Big(a_{t,l,k}-\sum_e \pi_{t,l}(e)\,a_{t,l,e}\Big).
+\]
+Logits of non-resident, unprotected experts go \emph{down}, and those of resident or protected experts go \emph{up}. The
+size of the push is proportional to the misplaced mass. The gradient reaches only $A_l$ and $\sigma_l$ of the same
+layer.
+
+% =====================================================================================================================
+\section{\texorpdfstring{$\Lpred$}{L\_pred}: the predictability term}
+
+\paragraph{Math.} $\hat P_{t,l}\in[0,1]^E$ is the predictor's forecast, made at token $t$, of each expert's discounted
+use over the next $c=8$ tokens. It is normalised per event, $\hat q_{t,l}=\hat P_{t,l}/\sum_e\hat P_{t,l}(e)$. With the
+rank mask $m=\lnot R$, $\gamma=0.8$ and $\Gamma=\sum_{j=1}^{c}\gamma^{j-1}$:
+\[
+  \Lpred \;=\; \frac{1}{\Gamma}\sum_{j=1}^{c}\gamma^{\,j-1}\;
+  \frac{1}{(W-j)L}\sum_{t=1}^{W-j}\sum_{l} g_{t+j}\,\omega_l\sum_e
+  \Big(-\hat q_{t,l}(e)\; m_{t+j,l,e}\;\log \pi_{t+j,l}(e)\Big).
+\]
+This is a discounted cross-entropy between the forecast made at $t$ and the router's actual distribution $j$ tokens
+later.
+
+\paragraph{Code.}
+\begin{lstlisting}[firstnumber=43]
+    predicted = predicted / predicted.sum(-1, keepdim=True).clamp(min=1e-6)
+    T = pi.shape[0]
+    total, weight = 0.0, 0.0
+    log_pi = torch.log(pi.clamp(min=1e-12))
+    for j in range(1, c + 1):
+        if T - j <= 0:
+            break
+        g = gamma ** (j - 1)
+        term = -(predicted[:-j].detach() * log_pi[j:] * (~rank_gate[j:]).float()).sum(-1)  # [T-j, L]
+        if layer_weight is not None:
+            term = term * layer_weight
+        total = total + g * (term * token_gate[j:][..., None]).mean()
+        weight += g
+    return total / max(weight, 1e-9)
+\end{lstlisting}
+\note{\file{moecache/train/losses.py}, lines 43--56 (\texttt{predictability}); called at \file{train\_router.py}, lines
+230--232 with \texttt{P\_scores = scores[wt : wt + W]}. Without the normalisation on line 43, the term was about 300
+against $\Lkl\approx10^{-4}$ (\file{docs/decisions.md}, line 55).}
+
+\paragraph{Gradient (short path).} The forecast is a fixed target: it is numpy-derived and also \texttt{.detach()}ed on
+line 51. For one offset $j$ and a position $t'=t+j$, write $\kappa_e=\frac{\gamma^{j-1}}{\Gamma}\frac{g_{t'}\omega_l}{(W-j)L}\,
+\hat q_{t,l}(e)\,m_{t',l,e}$. Then
+\[
+  \frac{\partial}{\partial z_{t',l,k}}\Big(-\sum_e \kappa_e\log\pi_{t',l}(e)\Big)
+  \;=\; \pi_{t',l}(k)\sum_e\kappa_e \;-\; \kappa_k ,
+\]
+which is zero when $\pi_{t'}$ matches the (masked, normalised) forecast. Summed over $j$, each window position is
+pulled toward the forecasts made 1 to 8 tokens before it. The gradient reaches only the same layer's router.
+
+% =====================================================================================================================
+\section{\texorpdfstring{$\Lutil$}{L\_util}: no routing collapse}
+
+\paragraph{Math.} $H^0_l$ is the entropy of expert usage under the original routing, measured once on 32 train traces
+(\texttt{base\_usage\_entropy}, \file{train\_router.py}, lines 341--353). With $\delta=0.1$:
+\[
+  \bar u_l = \frac{1}{W}\sum_t \pi_{t,l},\qquad
+  H_l = -\sum_e \bar u_l(e)\log\bar u_l(e),\qquad
+  \Lutil = \frac{1}{L}\sum_l \max\big(0,\ H^0_l-\delta-H_l\big).
+\]
+
+\paragraph{Code.}
+\begin{lstlisting}[firstnumber=59]
+def util_guard(pi, base_entropy, delta=0.1):
+    """Hinge penalty when a layer's expert-usage entropy over the batch drops more than delta below the original."""
+    usage = pi.mean(0)  # [L,E]
+    h = -(usage * torch.log(usage.clamp(min=1e-12))).sum(-1)
+    return F.relu(base_entropy.to(h.device) - delta - h).mean()
+\end{lstlisting}
+\note{\file{moecache/train/losses.py}, lines 59--63; called at \file{train\_router.py}, line 228.}
+
+\paragraph{Gradient (short path).} It is exactly zero while a layer's usage entropy stays within $\delta$ of the
+original. Once it drops below that,
+$\partial\Lutil/\partial\bar u_l(e)=\tfrac{1}{L}\big(\log\bar u_l(e)+1\big)$ and $\partial\bar u_l(e)/\partial\pi_{t,l}(e)=1/W$,
+so the most-used experts are pushed down and usage spreads out again. In the main run the usage entropy fell from
+4.21 to 3.39 nats, and $\Lutil$ logged 0 at the start of training (the ablation logs show \texttt{util=0.0000}).
+
+% =====================================================================================================================
+\section{The backward call and the optimizer step}
+
+All four terms are combined and back-propagated with a \textbf{single} \texttt{backward()} per training sequence:
+\begin{lstlisting}[firstnumber=234]
+    if cfg.method == "ours":
+        loss = L_KL + cfg.lam * L_miss + cfg.mu * L_pred + cfg.nu * L_util
+\end{lstlisting}
+\begin{lstlisting}[firstnumber=251]
+    (loss / max(cfg.accumulate, 1)).backward()
+\end{lstlisting}
+\note{\file{moecache/train/train\_router.py}, lines 234--235 and 251.}
+
+This one call sends the long path of $\Lkl$, with each checkpointed layer recomputed, and the short paths of the other
+three terms into the same \texttt{.grad} buffers of $(A_l,\sigma_l,s_l)$. Per parameter:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Parameter & $\Lkl$ & $\Lmiss$ & $\Lpred$ & $\Lutil$ \\
+\midrule
+$A_l$ (\texttt{proj.weight}) & yes, via $w$ and later layers & yes & yes & yes (if active) \\
+$\sigma_l$ (\texttt{scale}) & yes & yes & yes & yes (if active) \\
+$s_l$ (\texttt{per\_expert\_scale}) & yes, via $w$ & no & no & no \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The step itself, in \texttt{run}:
+\begin{lstlisting}[firstnumber=410]
+        for g in opt.param_groups:
+            g["lr"] = lr_at(step, cfg.steps, cfg.warmup, cfg.lr)
+        opt.zero_grad(set_to_none=True)
+        t0 = time.time()
+        logs = {}
+        for _ in range(max(1, cfg.accumulate // dist.world)):
+            tr = train_tr[int(rng.integers(0, len(train_tr)))]
+            ids = tr.z["input_ids"].tolist()
+            lg = train_sequence(eng, tr, cfg, predictor, layer_w, base_h, ids, rng, device)
+\end{lstlisting}
+\begin{lstlisting}[firstnumber=422]
+        dist.reduce_grads(params)
+        torch.nn.utils.clip_grad_norm_(params, 1.0)
+        opt.step()
+\end{lstlisting}
+\note{\file{moecache/train/train\_router.py}, lines 410--424. \texttt{reduce\_grads} (lines 86--94) sums each gradient
+over the two T4 processes and divides by 2.}
+
+\begin{itemize}
+  \item \textbf{Batch:} \texttt{accumulate} $=4$ sequences per step, 2 on each T4, so the gradients of 2 sequences
+        accumulate in each process before the all-reduce.
+  \item \textbf{Schedule:} AdamW, no weight decay, $\eta_0=10^{-4}$. Linear warm-up for 50 steps,
+        $\eta(s)=\eta_0\frac{s+1}{50}$, then cosine,
+        $\eta(s)=\tfrac{\eta_0}{2}\big(1+\cos\frac{\pi(s-50)}{350}\big)$, over 400 steps (lines 334--338).
+  \item \textbf{Clipping:} joint gradient norm clipped to 1.0 over all 90 router tensors.
+\end{itemize}
+
+\note{Remark on scale. Each sequence's loss is divided by \texttt{accumulate} $=4$, and the all-reduce then averages
+over the 2 processes. So the applied gradient is $\tfrac18\sum_{i=1}^{4}\nabla\mathcal{L}^{(i)}$: half the mean over the
+4 sequences. Adam's update is almost invariant to a constant gradient scale, so in effect this only changes the
+clipping threshold (1.0 on half the mean, i.e.\ 2.0 on the mean) and the relative size of Adam's $\epsilon$.}
+
+% =====================================================================================================================
+\section{What is never differentiated}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Quantity & Why no gradient flows \\
+\midrule
+Top-8 selection $S_{t,l}$ & hard \texttt{topk}; $\Lkl$ reaches only the 8 selected logits (Section 3) \\
+Resident sets $C_{t,l}$ & output of the numba simulator, turned into a constant tensor (line 215) \\
+Forecast $\hat P_{t,l}$ & predictor output as numpy, plus \texttt{.detach()}; refit between rounds, not trained here \\
+Teacher distribution, $R$, $g_t$, $\omega_l$, $H^0_l$ & stored data or fixed statistics \\
+Prefix tokens & \texttt{torch.no\_grad()}; prefix KV detached at the window start \\
+Experts, attention, norms, embeddings, LM head & \texttt{requires\_grad=False}: gradients flow through them, never into them \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================================================================
+\section{Trainable parameters}\label{sec:params}
+
+The shapes are from \file{docs/router.md}. The projection is a $128\times2816$ matrix without bias, the input scale
+has 2,816 entries, and the per-expert scale has 128. All three are float32 in the GGUF
+(\file{tools/eval\_ours\_ollama.py} asserts \texttt{F32} when writing them back).
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Tensor (GGUF name) & Shape & Per layer & 30 layers \\
+\midrule
+$A_l$: \texttt{proj.weight} (\texttt{ffn\_gate\_inp.weight}) & $128\times2816$ & 360{,}448 & 10{,}813{,}440 \\
+$\sigma_l$: \texttt{scale} (\texttt{ffn\_gate\_inp.scale}) & $2816$ & 2{,}816 & 84{,}480 \\
+$s_l$: \texttt{per\_expert\_scale} (\texttt{ffn\_down\_exps.scale}) & $128$ & 128 & 3{,}840 \\
+\midrule
+\textbf{Total} (90 tensors) & & \textbf{363{,}392} & \textbf{10{,}901{,}760} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+That is \textbf{10.9\,M trainable parameters, 0.043\% of the model's 25.23\,B}. In float32 they take 41.6\,MiB.
+Their training state is the parameters, their gradients, and AdamW's first and second moments: $4\times41.6\,\text{MiB}
+= 166\,\text{MiB}\approx0.16$\,GiB. For comparison, full fine-tuning of all 25.23\,B parameters with fp32 AdamW would
+need about $25.23\,\text{B}\times16\,\text{B}\approx376$\,GiB for that state alone, before any activations.
+
+% =====================================================================================================================
+\section{VRAM required for training}
+
+Training runs one process per T4 (16\,GB, of which about 15.1\,GB is usable) with the \texttt{stream} engine. The
+non-expert weights stay on the GPU, and each layer's 128 Q4\_0 experts are streamed in from host memory when that
+layer runs, both in the forward pass and in the backward recomputation.
+
+\subsection{Estimate}
+
+\file{tools/budget.py} gives an upper estimate for a 1{,}024-token window. Its output on this model:
+\begin{lstlisting}[numbers=none, language={}]
+stream engine (one process per GPU): base 2.19 + layer buffer 0.40 + dequant group 0.35 GiB
+router training, window 1024 tokens: checkpoints 0.32 + live layer 2.92 + head graph 3.75; peak about 9.6 GiB of 15.1 -> FITS
+\end{lstlisting}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}Xlr@{}}
+\toprule
+Component & Formula & GiB \\
+\midrule
+Stream engine base: non-expert weights, CUDA buffers & measured on a T4 & 2.19 \\
+One layer's experts, streamed (Q4\_0) & $128\times3.19$\,MiB & 0.40 \\
+Layer-boundary checkpoints & $L\,W\,H\times4$\,B & 0.32 \\
+Live layer during recomputation & $W K H\times4$\,B $+$ 8 dequantised groups of 16 experts (fp32) & 2.92 \\
+LM head graph & $W V\times4$\,B $+$ $V H\times4$\,B & 3.75 \\
+\midrule
+\textbf{Tool's estimate} & & \textbf{9.6} \\
+\midrule
+\emph{Not in the tool:} router parameters, gradients, AdamW state & Section~\ref{sec:params} & 0.16 \\
+\emph{Not in the tool:} prefix KV cache (fp32, sliding layers capped at 1{,}024) & at 4{,}800 tokens & $\le 0.57$ \\
+\midrule
+\textbf{Upper estimate} & & \textbf{$\approx$10.3} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Measured}
+
+The training loop logs \texttt{torch.cuda.max\_memory\_allocated} at every step (\file{train\_router.py}, lines 426--431).
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}lXrX@{}}
+\toprule
+Window $W$ & GPU & Peak (GiB) & Source \\
+\midrule
+64 & RTX 5050 Laptop, local dry run & 5.84 & \file{docs/decisions.md}, lines 35, 56 \\
+512 & RTX 5050 Laptop, local dry run & 6.15 & \file{docs/decisions.md}, line 56 \\
+1{,}024 & Kaggle T4, ablation runs with the main run's settings & 6.8--7.4 & the six ablation logs in \file{kaggle/}; about 60\,s per step \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The measured peak at $W=1{,}024$ is well below the estimate. Two choices in the code are the likely reasons:
+\begin{itemize}
+  \item the experts are dequantised to \textbf{fp16} during training (\texttt{eng.set\_mm(mm\_dtype)} with
+        \texttt{mm\_dtype=torch.float16}, \file{train\_router.py}, lines 113 and 120), while the tool assumes fp32. That
+        roughly halves the ``live layer'' term;
+  \item the LM head runs in \textbf{checkpointed 128-token chunks} (\texttt{head\_student}, lines 180--181), so the full
+        $W\times V$ logit matrix the tool budgets for (1\,GiB in fp32) never exists at once.
+\end{itemize}
+Note that \texttt{max\_memory\_allocated} counts PyTorch tensors only. The CUDA context and allocator slack come on
+top, typically a few hundred MB.
+
+\subsection{Why a window, and why only the routers}
+
+\begin{itemize}
+  \item Back-propagating through a whole 4.7\,K-token answer instead of a 1{,}024-token window was estimated at
+        40--80\,GB (\file{docs/decisions.md}, line 35). The window, together with per-layer checkpointing and the detached
+        prefix, brings this down to under 10\,GiB.
+  \item Memory grows only slowly with the window (5.84\,GiB at 64 tokens, 6.15 at 512, about 7 at 1{,}024). Most of
+        the peak is the fixed cost of the engine and one layer's experts, not activations.
+  \item The optimizer state for the routers is 0.16\,GiB, against about 376\,GiB for full fine-tuning. Training only
+        the routers is what makes this fit on a free 16\,GB GPU.
+\end{itemize}
+
+\end{document}

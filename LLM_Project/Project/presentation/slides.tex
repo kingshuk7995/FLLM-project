@@ -60,6 +60,7 @@
   literate={*}{{\char42}}1 {-}{{\char45}}1}
 
 \newcommand{\src}[1]{{\scriptsize\color{muted}#1}}
+\newcommand{\rpath}[1]{{\codefont\fontsize{6.6}{8}\selectfont\color{navy}#1}}
 \newcommand{\stat}[3]{% big number, colour, label
   \begin{minipage}[t]{\linewidth}\raggedright{\color{#2}\fontsize{20}{22}\selectfont\bfseries #1}\\[2pt]
   {\footnotesize\color{muted}#3}\end{minipage}}
@@ -181,6 +182,73 @@
   \end{columns}
 \end{frame}
 
+% ------------------------------------------------------------------------------------------------- live demo
+\begin{frame}{Live demo: one real answer through the cache}
+  \framesubtitle{\texttt{demo/index.html}: the recorded routes of both models, replayed through 29 slots per layer}
+  \vskip0.6em
+  \begin{columns}[T,onlytextwidth]
+    \column{0.5\textwidth}\small
+    \textbf{\color{navy}What is replayed}\par\vskip0.3em
+    \begin{itemize}\setlength{\itemsep}{0.4em}
+      \item LiveCodeBench problem 2754 (medium), sample 1, \textbf{solved by both} models
+      \item About 3,480 generated tokens each, \textbf{3,099 of them thinking}
+      \item Left: original routers. Right: our trained routers. Same prompt, same seed
+      \item FIFO, LRU or Belady eviction, any of the 30 layers
+      \item The page's JavaScript simulator reproduces the Python simulator's counts \textbf{exactly}
+    \end{itemize}
+    \column{0.45\textwidth}\small
+    \textbf{\color{navy}How to read a layer}\par\vskip0.5em
+    \renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{@{}l@{\hspace{0.7em}}l@{}}
+      \tikz\fill[fill={rgb,255:red,12;green,163;blue,12}] (0,0) rectangle (0.3,0.3); & needed, already on the GPU (hit) \\
+      \tikz\fill[fill={rgb,255:red,208;green,59;blue,59}] (0,0) rectangle (0.3,0.3); & needed, copied in now (\textbf{miss}) \\
+      \tikz\draw[draw={rgb,255:red,208;green,59;blue,59}, line width=1pt] (0.02,0.02) rectangle (0.28,0.28); & evicted to make room \\
+      \tikz\fill[fill={rgb,255:red,195;green,205;blue,219}] (0,0) rectangle (0.3,0.3); & on the GPU, not needed now \\
+      \tikz\fill[fill={rgb,255:red,236;green,239;blue,243}, draw=rule] (0,0) rectangle (0.3,0.3); & in host memory \\
+    \end{tabular}
+    \vskip0.8em
+    \textbf{\color{navy}What to watch}\par\vskip0.2em
+    \footnotesize How many copies, \emph{where} (which layers) and \emph{when} (thinking or answer)
+  \end{columns}
+  \vskip0.6em\src{Routes bundled by \texttt{moe-cache/tools/export\_demo\_data.py}; every number on the page names its source file.}
+\end{frame}
+
+% --------------------------------------------------------------------------------------------- repository map
+\begin{frame}{Architecture: the repository}
+  \framesubtitle{Two pipelines, one report: every result is saved, and every number in WRITEUP.md links to its file}
+  \vskip0.6em
+  \renewcommand{\arraystretch}{1.5}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}\scriptsize
+    {\small\bfseries\color{navy}Project/}\par\vskip0.3em
+    \begin{tabular}{@{}l@{\hspace{0.9em}}l@{}}
+      \rpath{WRITEUP.md} & report; every number cites its file \\
+      \rpath{notebooks/results.ipynb} & recomputes all results, no GPU \\
+      \rpath{demo/index.html} & the cache replay \\
+      \rpath{checkpoints.py} & fetches 10.6 GB of checkpoints \\
+      \midrule
+      \rpath{moe\_offload/} & \textbf{first pipeline}, FIFO baseline \\
+      \rpath{\ \ loader.py} & offloaded engine, sizes $k=29$ \\
+      \rpath{\ \ expert\_cache.py} & live cache: FIFO, LRU, Belady \\
+      \rpath{\ \ kaggle/lcb\_results/} & baseline: 77.3\%, 37.1\% misses \\
+    \end{tabular}
+    \column{0.5\textwidth}\scriptsize
+    {\small\bfseries\color{navy}moe-cache/}{\scriptsize\color{muted}\quad main project}\par\vskip0.3em
+    \begin{tabular}{@{}l@{\hspace{0.9em}}l@{}}
+      \rpath{moecache/sim/cache.py} & event-exact simulator, every rule \\
+      \rpath{moecache/model/} & GGUF engines, hooked router \\
+      \rpath{moecache/predict/} & lookahead predictor (ProbBelady) \\
+      \rpath{moecache/train/} & the losses and the training loop \\
+      \rpath{moecache/routing/} & training-free rules, KL budget \\
+      \rpath{moecache/eval/} & generate, grade, paired statistics \\
+      \rpath{moecache/pipeline.py} & Kaggle phases 1--5 and their gates \\
+      \rpath{tools/} & gates, Ollama evaluation, copy timing \\
+      \rpath{kaggle/}, \rpath{runs/} & every run, with outputs and logs \\
+      \rpath{docs/decisions.md} & every design decision, and why \\
+    \end{tabular}
+  \end{columns}
+\end{frame}
+
 % ------------------------------------------------------------------------------------------------ architecture
 \begin{frame}{Architecture}
   \framesubtitle{Only the routers are trained, against the cache policy they will be deployed with}
@@ -190,7 +258,7 @@
     \node[box, text width=2.3cm] (model) {\textbf{Gemma 4 26B-A4B}\\experts, attention:\\\emph{frozen}};
     \node[hot, text width=2.5cm, right=of model] (router) {\textbf{Routers}, 30 layers\\projection, scale,\\per-expert scale};
     \node[box, text width=2.3cm, right=of router] (sim) {\textbf{Cache simulator}\\29 slots / layer\\deployed policy};
-    \node[box, text width=2.5cm, right=of sim] (pred) {\textbf{Lookahead predictor}\\per-layer MLP\\next $c=8$ tokens};
+    \node[box, text width=2.5cm, right=of sim] (pred) {\textbf{Lookahead predictor}\\shared MLP + layer\\embedding, next $c=8$};
     \node[cold, text width=6.6cm, below=0.95cm of router.south west, anchor=north west] (loss)
       {\textbf{Training loss}\quad$\mathcal{L}=\mathcal{L}_{\mathrm{KL}}+\lambda\,\mathcal{L}_{\mathrm{miss}}+\mu\,\mathcal{L}_{\mathrm{pred}}+\nu\,\mathcal{L}_{\mathrm{util}}$};
     \draw[arr] (model) -- node[above, lab]{$h_{t,l}$} (router);
