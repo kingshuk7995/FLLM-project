@@ -1,0 +1,560 @@
+% The lookahead predictor and the ProbBelady cache simulation: how the predictor is trained and refit, how the
+% scores tensor is computed (with real values), and how the resident sets C_{t,l} used by L_miss are produced.
+% Example values come from predictor_cache_examples.py (writes predictor_cache_data.tex). Build: xelatex twice.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{Cambria}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=0.92]
+\usepackage{unicode-math}
+\setmathfont{Cambria Math}
+\usepackage[margin=2.0cm]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs,array,tabularx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds,shapes.geometric}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{float}
+
+\definecolor{navy}{HTML}{002060}
+\definecolor{orig}{HTML}{4472C4}
+\definecolor{ours}{HTML}{ED7D31}
+\definecolor{grad}{HTML}{C0392B}
+\definecolor{okc}{HTML}{2E8B57}
+\definecolor{muted}{HTML}{5F6B7A}
+\definecolor{soft}{HTML}{F3F5F9}
+\definecolor{rule}{HTML}{C9D1DD}
+
+\titleformat{\section}{\sffamily\Large\bfseries\color{navy}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{navy}}{\thesubsection}{0.6em}{}
+\captionsetup{font={small,sf},labelfont={bf,color=navy}}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}
+\sloppy
+\setlist{itemsep=0.2em,topsep=0.3em}
+\newcommand{\file}[1]{{\ttfamily\small\color{navy}#1}}
+\newcommand{\code}[1]{{\ttfamily\small #1}}
+\newcommand{\note}[1]{\par\smallskip{\small\color{muted}#1}\par}
+
+\tikzset{
+  box/.style={draw=navy, fill=soft, rounded corners=2pt, align=center, font=\sffamily\footnotesize,
+              inner sep=4pt, minimum height=0.9cm},
+  dat/.style={draw=orig, fill=orig!8, rounded corners=2pt, align=center, font=\sffamily\footnotesize,
+              inner sep=4pt, minimum height=0.9cm},
+  cst/.style={draw=muted, fill=white, dashed, rounded corners=2pt, align=center, font=\sffamily\footnotesize,
+              inner sep=4pt, minimum height=0.9cm},
+  hot/.style={draw=ours, fill=ours!10, rounded corners=2pt, align=center, font=\sffamily\footnotesize,
+              inner sep=4pt, minimum height=0.9cm},
+  loss/.style={draw=grad, fill=grad!8, rounded corners=2pt, align=center, font=\sffamily\footnotesize\bfseries,
+              inner sep=4pt, minimum height=0.9cm},
+  dec/.style={draw=navy, fill=white, diamond, aspect=2.4, align=center, font=\sffamily\scriptsize, inner sep=1pt},
+  ar/.style={-{Stealth[length=2.2mm]}, draw=navy, line width=0.6pt},
+  arm/.style={-{Stealth[length=2.2mm]}, draw=muted, line width=0.6pt, dashed},
+  lab/.style={font=\sffamily\scriptsize, text=muted, align=center},
+  grp/.style={draw=rule, rounded corners=4pt, inner sep=7pt},
+  grpt/.style={font=\sffamily\scriptsize\bfseries, text=navy, anchor=south west},
+}
+
+\input{predictor_cache_data.tex}
+
+\title{\sffamily\bfseries\color{navy}The lookahead predictor and the cache simulation\\[0.3em]
+  \large how the predictor is trained and refit, what \texttt{scores} holds,\\ and how $C_{t,l}$ is computed}
+\author{\sffamily Group 10 \textperiodcentered{} Predictable, not sticky: cache-aware routing for offloaded MoE}
+\date{\sffamily\small Code references are to \texttt{Project/moe-cache/}. Example values are real: computed by
+\texttt{presentation/predictor\_cache\_examples.py}.}
+
+\begin{document}
+\maketitle
+
+\noindent Router training (Phase~4) needs two things from outside the network for every training window: the
+\textbf{resident sets} $C_{t,l}$ (which experts are on the GPU at the start of each event), used by $\mathcal{L}_{\mathrm{miss}}$, and
+the \textbf{forecast} $\hat P_{t,l}$, used by $\mathcal{L}_{\mathrm{pred}}$. Both come from the lookahead predictor. One call,
+\code{scores = predict\_trace(predictor, at)}, produces a $[T, L, E]$ tensor; the ProbBelady simulator evicts by it
+to give $C$, and its window slice is $\hat P$ (\file{moecache/train/train\_router.py}, lines 207--232). This note
+follows that tensor from the predictor's training to the two losses.
+
+Notation: $L=30$ layers, $E=128$ experts per layer, $K=8$ experts per token, 29 GPU slots per layer, $c=8$ tokens of
+look-ahead, $\gamma=0.8$. An \emph{event} is one (token, layer) routing decision.
+
+\tableofcontents
+
+% =====================================================================================================================
+\section{The predictor's life cycle}
+
+The predictor is fitted once before router training, then refitted at every round boundary of router training on
+routes produced by the \emph{current} routers. Within a round it is frozen. Figure~\ref{fig:life} shows the whole
+schedule; Table~\ref{tab:rounds} the dev metrics logged at each boundary of the main run.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm and 0.45cm]
+  % Phase 1-2
+  \node[dat, text width=2.5cm] (p1) at (1.4,0) {Phase 1 traces\\\scriptsize original routers};
+  \node[box, text width=2.6cm, right=0.6cm of p1] (p2) {Phase 2: train\\\scriptsize 8 epochs, from scratch};
+  \node[hot, text width=2.0cm, right=0.6cm of p2] (pp) {\code{predictor.pt}};
+  \draw[ar] (p1) -- (p2);
+  \draw[ar] (p2) -- (pp);
+
+  % timeline
+  \def\y{-2.3}
+  \draw[navy, line width=1.2pt, -{Stealth[length=3mm]}] (0,\y) -- (16.3,\y);
+  \foreach \x/\s in {0.3/0, 5.0/133, 9.7/266, 14.4/399, 15.6/400} {
+    \draw[navy, line width=0.8pt] (\x,\y-0.12) -- (\x,\y+0.12);
+    \node[font=\sffamily\scriptsize, below] at (\x,\y-0.12) {step \s};
+  }
+  \node[lab] at (2.75,\y+0.32) {round 1: routers train, predictor frozen};
+  \node[lab] at (7.35,\y+0.32) {round 2};
+  \node[lab] at (12.05,\y+0.32) {round 3};
+  \node[lab, font=\sffamily\tiny] at (15.0,\y+0.32) {1 step};
+  \foreach \x/\n in {5.0/1, 9.7/2, 14.4/3} {
+    \node[hot, minimum height=0.6cm, inner sep=2pt, font=\sffamily\scriptsize] (r\n) at (\x,\y-1.25) {refit \n};
+  }
+  \draw[arm] (pp.south) -- ++(0,-0.75) -| node[lab, below, pos=0.3]{loaded at step 0} (0.3,\y+0.15);
+
+  % refit detail
+  \node[box, text width=2.7cm, anchor=north west] (t1) at (0.4,\y-2.3)
+      {\scriptsize\code{trace\_sequence}:\\ 40 random train sequences,\\ \textbf{current routers}};
+  \node[box, text width=2.3cm, right=0.5cm of t1] (t2) {features + targets\\\scriptsize (Section~\ref{sec:train})};
+  \node[box, text width=4.3cm, right=0.5cm of t2] (t3) {\scriptsize\code{train\_predictor}\\ 2 epochs, warm start:\\
+      {\ttfamily init=predictor.state\_dict()}};
+  \node[hot, text width=3.0cm, right=0.5cm of t3] (t4) {\scriptsize\code{predictor\_round.pt}\\ replaces the predictor};
+  \draw[ar] (t1) -- (t2);
+  \draw[ar] (t2) -- (t3);
+  \draw[ar] (t3) -- (t4);
+  \begin{scope}[on background layer]
+    \node[grp, fit=(t1)(t4)] (g) {};
+  \end{scope}
+  \node[grpt, anchor=north west] at (g.south west)
+      {each refit: \code{refit\_predictor} (train\_router.py, lines 473--510), on rank 0 only};
+  \draw[arm] (r1.south) -- (r1.south |- g.north);
+  \draw[arm] (r2.south) -- (r2.south |- g.north);
+  \draw[arm] (r3.south) -- (r3.south |- g.north);
+
+  % deployment
+  \node[hot, text width=3.6cm, below=1.0cm of t4] (dep)
+      {\scriptsize deployed pair: \code{router.pt}\\ + the last \code{predictor\_round.pt}};
+  \draw[ar] (t4.south) -- (dep.north);
+\end{tikzpicture}
+\caption{Predictor schedule. \texttt{rounds: 3} and \texttt{steps: 400} give $400 /\!/ 3 = 133$ steps per round, so
+boundaries fall at steps 133, 266 and 399 (the third leaves one router step after it). The dev evaluation at each
+boundary runs after the refit.}
+\label{fig:life}
+\end{figure}
+
+\begin{table}[H]
+\centering\small\sffamily
+\begin{tabular}{rlrrrr}
+\toprule
+step & predictor in use & output KL & ProbBelady miss rate & LRU misses & Belady misses \\
+\midrule
+0   & Phase 2 \code{predictor.pt}      & 0.0001 & 27.7\% & 279{,}827 & 155{,}589 \\
+133 & refit 1                          & 0.0139 &  9.2\% &  99{,}780 &  50{,}692 \\
+266 & refit 2                          & 0.0171 &  7.3\% &  78{,}133 &  39{,}660 \\
+399 & refit 3                          & 0.0176 &  7.0\% &  75{,}476 &  38{,}354 \\
+400 & refit 3 (final)                  & 0.0176 &  7.0\% &  75{,}487 &  38{,}368 \\
+\bottomrule
+\end{tabular}
+\caption{Round-boundary dev metrics of the main run (\file{kaggle/data/router/ours/metrics.json}; 10 dev traces).
+A row at step 288 in the file is a resume after the 11\,h Kaggle deadline, not a refit.}
+\label{tab:rounds}
+\end{table}
+
+Two consequences of this schedule:
+\begin{itemize}
+  \item \textbf{The predictor lags inside a round.} For up to 133 router steps the routes change while the predictor
+        does not. Round~1 is the extreme case: the ProbBelady miss rate falls from 27.7\% to 9.2\% against a
+        predictor fitted on the original routers.
+  \item \textbf{The predictor is never trained by the router losses.} \code{scores} is numpy, and $\hat P$ is also
+        \code{.detach()}ed in $\mathcal{L}_{\mathrm{pred}}$. The predictor only learns its own supervised target, on fresh routes, at the
+        boundaries. Routers and predictor are fitted alternately (\texttt{rounds} are called ``EM rounds'' in
+        \file{configs/train\_router.yaml}).
+\end{itemize}
+
+% =====================================================================================================================
+\section{How the predictor is trained}\label{sec:train}
+
+Phase~2 and every refit run the same function, \code{train} in \file{moecache/predict/train\_predictor.py}
+(lines 29--77), on the same features (\file{moecache/predict/dataset.py}). They differ only in the data and the start:
+
+\begin{center}\small\sffamily
+\begin{tabular}{lll}
+\toprule
+& Phase 2 & refit (each round boundary) \\
+\midrule
+traces & Phase 1 train traces (original routers) & 40 random train sequences, re-traced with the current routers \\
+start  & random initialisation & the current predictor's weights \\
+epochs & 8 (CLI default) & 2 (\code{refit\_epochs}) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Features and target}
+
+For one trace and one layer $l$, \code{layer\_inputs} (dataset.py, lines 56--80) builds four inputs per decode
+token $t$, all known once layer $l$ has routed token $t$, and \code{future\_target} (lines 30--42) builds the label.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.35cm and 0.5cm]
+  \node[dat, text width=2.9cm, minimum height=5.6cm] (tr) {\textbf{trace} (one sequence)\\[0.5em]
+      \code{feat} $[T,L,64]$ int8\\[0.2em]\scriptsize random projection of the router input $\times 32$\\[0.6em]
+      \normalsize\code{top\_idx}, \code{top\_logit}\\$[T,L,32]$\\[0.2em]\scriptsize the 32 largest router logits\\[0.6em]
+      \normalsize\code{topk} $[P{+}T,L,8]$\\[0.2em]\scriptsize the experts each token used\\[0.6em]
+      \normalsize\code{phases} $[T]$\\[0.2em]\scriptsize thinking / answer};
+
+  \node[box, text width=4.3cm, right=1.1cm of tr, yshift=2.25cm] (f1) {$x^{\mathrm{feat}}_t = \mathtt{feat}_{t,l}/32$
+      \hfill $[64]$};
+  \node[box, text width=4.3cm, below=of f1] (f2) {$p_t = \mathrm{softmax}(\text{top-32 logits})$, 0 elsewhere
+      \hfill $[128]$};
+  \node[box, text width=4.3cm, below=of f2] (f3) {$u_t(e)=\mathbb 1[e\in\mathrm{top8}(l,t)]$\\
+      $\bar u^{f}_t = 0.9\,\bar u^{f}_{t-1} + 0.1\,u_t$\\ $\bar u^{s}_t = 0.99\,\bar u^{s}_{t-1} + 0.01\,u_t$
+      \hfill $[256]$};
+  \node[box, text width=4.3cm, below=of f3] (f4) {$\phi_t = \mathbb 1[\text{answer phase}]$ \hfill $[1]$};
+  \node[loss, text width=4.3cm, below=0.55cm of f4] (y) {target\quad
+      $y_t(e) = \dfrac{\sum_{j=1}^{8} 0.8^{j-1}\,u_{t+j}(e)}{\sum_{j} 0.8^{j-1}}$ \hfill $[128]$};
+
+  \draw[ar] (tr.east |- f1) -- (f1);
+  \draw[ar] (tr.east |- f2) -- (f2);
+  \draw[ar] (tr.east |- f3) -- (f3);
+  \draw[ar] (tr.east |- f4) -- (f4);
+  \draw[ar] (tr.east |- y) -- (y);
+
+  \node[box, text width=3.2cm, right=1.0cm of f2, yshift=-0.9cm] (smp) {\code{sample\_batches}\\[0.2em]\scriptsize
+      12 random layers per trace, 128 random tokens per layer, shuffled into batches of 2{,}048};
+  \foreach \n in {f1,f2,f3,f4} \draw[ar] (\n.east) -- (smp.west);
+  \draw[ar] (y.east) -| ([xshift=0.4cm]smp.south);
+  \node[hot, text width=3.2cm, below=0.6cm of smp] (net) {\textbf{Predictor}\\\scriptsize Figure~\ref{fig:net}};
+  \node[loss, text width=3.2cm, below=0.6cm of net] (lf) {$\mathrm{BCE}(z, y)$\\$+\,0.25\cdot\mathrm{ListNet}(z, y)$};
+  \draw[ar] ([xshift=-0.4cm]smp.south) -- ([xshift=-0.4cm]net.north);
+  \draw[ar] (net) -- node[lab, right]{logits $z$} (lf);
+  \node[lab, below=0.15cm of lf] {AdamW, lr $10^{-3}$, wd $10^{-4}$};
+\end{tikzpicture}
+\caption{From a trace to predictor training batches. Each sample is one (token, layer) pair: 481 input numbers plus
+the layer id, and a 128-wide soft target. Near the end of a sequence the horizon is cut short and the target is
+renormalised over the offsets that exist.}
+\label{fig:feat}
+\end{figure}
+
+The target $y_t(e)\in[0,1]$ is the predictor's notion of ``how soon, and how surely, will expert $e$ be used again'':
+1 if $e$ is used at every one of the next 8 tokens, $0.8^{j-1}/\sum$ if it is used only at $t+j$, and 0 if it is not
+used in the next 8. The two EMAs give a $\sim$10-token and a $\sim$100-token memory of past use.
+
+\paragraph{Loss} (train\_predictor.py, lines 22--26). With logits $z\in\mathbb R^{128}$ and
+$\bar y = y/\sum_e y(e)$:
+\[
+  \ell(z,y) = \underbrace{\frac{1}{128}\sum_e \mathrm{BCE}\big(\sigma(z_e), y_e\big)}_{\text{each expert's value}}
+  \;+\; 0.25\underbrace{\Big(-\sum_e \bar y_e \log\mathrm{softmax}(z)_e\Big)}_{\text{ListNet: the ranking}} .
+\]
+Eviction only needs the \emph{order} of the residents' scores, which the ListNet term targets directly; BCE keeps the
+values calibrated per expert.
+
+\subsection{The network}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.4cm and 0.55cm]
+  \node[dat, text width=2.6cm] (in) {$x^{\mathrm{feat}}\,[64]$, $p\,[128]$\\ $\bar u^f, \bar u^s\,[256]$, $\phi\,[1]$};
+  \node[dat, text width=2.6cm, below=0.5cm of in] (le) {layer id $l$\\\scriptsize embedding $30\times32$};
+  \node[box, text width=1.5cm, right=0.8cm of in, yshift=-0.7cm] (cat) {concat\\$[481]$};
+  \node[box, text width=1.7cm, right=of cat] (h1) {Linear\\$481\to256$\\GELU};
+  \node[box, text width=1.7cm, right=of h1] (h2) {Linear\\$256\to128$\\GELU};
+  \node[box, text width=1.7cm, right=of h2] (h3) {Linear\\$128\to128$};
+  \node[box, circle, minimum size=0.7cm, inner sep=0pt, right=0.6cm of h3] (plus) {$+$};
+  \node[hot, text width=1.9cm, right=0.6cm of plus] (sig) {$\sigma(\cdot)$\\\code{scores}};
+  \draw[ar] (in.east) -- (cat);
+  \draw[ar] (le.east) -- (cat);
+  \draw[ar] (cat) -- (h1);
+  \draw[ar] (h1) -- (h2);
+  \draw[ar] (h2) -- (h3);
+  \draw[ar] (h3) -- (plus);
+  \draw[ar] (plus) -- (sig);
+  \node[box, text width=6.6cm, below=1.2cm of h2] (skip) {per-expert skip, coefficients $s_l\in\mathbb R^3$ per layer
+      (init 0.5):\\ $s_{l,1}\,p(e) + s_{l,2}\log(\bar u^f(e)+10^{-3}) + s_{l,3}\log(\bar u^s(e)+10^{-3})$};
+  \draw[ar] (in.south) |- (skip.west);
+  \draw[ar] (skip.east) -| (plus.south);
+\end{tikzpicture}
+\caption{\file{moecache/predict/predictor.py}. One network is shared by all 30 layers. The skip term starts the
+predictor as a frequency/recency rule (router probability plus log usage frequency) that the MLP learns to correct.
+Parameters: $960 + 123{,}392 + 32{,}896 + 16{,}512 + 90 = 173{,}850$ (the 0.7\,MB checkpoints).}
+\label{fig:net}
+\end{figure}
+
+% =====================================================================================================================
+\section{How \texttt{scores} is computed}\label{sec:scores}
+
+\code{predict\_trace} (train\_predictor.py, lines 81--92) runs the network over every (token, layer) of a trace:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.45cm and 0.55cm]
+  \node[dat, text width=2.6cm] (at) {trace \code{at}\\\scriptsize in training: the student's prompt, prefix and window};
+  \node[box, text width=2.9cm, right=of at] (li) {for $l = 0..29$:\\\scriptsize\code{layer\_inputs(at, l)}\\ features of
+      Fig.~\ref{fig:feat}};
+  \node[box, text width=2.0cm, right=of li] (bt) {batches of\\8{,}192 tokens};
+  \node[hot, text width=2.4cm, right=of bt] (nt) {\code{net.scores}\\$=\sigma(\text{logits})$\\\scriptsize $[N,128]$};
+  \node[hot, text width=2.8cm, right=of nt] (out) {\code{scores}\\$[T, 30, 128]$ float32\\\scriptsize written at
+      \code{out[toks, l]}};
+  \draw[ar] (at) -- (li);
+  \draw[ar] (li) -- (bt);
+  \draw[ar] (bt) -- (nt);
+  \draw[ar] (nt) -- (out);
+\end{tikzpicture}
+\caption{The scores tensor. Entry $\text{scores}[t,l,e]$ is the predicted discounted use of expert $e$ of layer $l$
+over tokens $t{+}1..t{+}8$, from inputs available once layer $l$ has routed token $t$.}
+\label{fig:scores}
+\end{figure}
+
+In training it is called once per window, on \code{at = window\_trace(...)}: the student's own captures over the
+prompt, the no-grad answer prefix and the window (train\_router.py, lines 161--168 and 204--211). The same array then
+feeds the simulator (all rows) and $\mathcal{L}_{\mathrm{pred}}$ (rows \code{wt:wt+W}).
+
+\subsection{Example values}
+
+The values below are real: the Phase~2 \code{predictor.pt} run on the held-out eval trace \TrName{} (prompt \TrP{}
+tokens, \TrT{} decode tokens). These are the \emph{original} routers' routes, i.e.\ exactly what the predictor sees at
+step 0 of router training; during training the trace would be the student's.
+
+\begin{center}\small\sffamily
+\begin{tabular}{ll}
+\toprule
+shape, dtype & $[\TrT, 30, 128]$, float32 \\
+mean entry / median entry & \ScMean{} / \ScMedian{} \\
+mean of $\sum_e \text{scores}[t,l,e]$ (per event) & \ScRowSum{} \\
+entries $>0.5$ per event, on average & \ScHalf{} \\
+largest entry & \ScMax{} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For comparison, a target row sums to $\sum_e y_t(e)=8$, because each of the next tokens uses exactly 8 experts.
+So a typical row is a few dozen experts with scores 0.05--0.4 and a long tail near zero. The scores are low in
+absolute terms; what eviction uses is their \emph{order} among the residents.
+
+\paragraph{One event in detail.} Layer \ExLayer, token $t=\ScT$. The token routes to \ScRoutes. The table lists the
+12 highest-scoring experts, the score from the main run's final refit predictor on the same inputs, and the realised
+target $y_t$ computed from what the next 8 tokens actually used:
+
+\begin{center}\small\sffamily
+\begin{tabular}{rcrrrc}
+\toprule
+expert & used at $t$ & score (Phase 2) & score (final refit) & realised $y_t$ & resident at start of $t$ \\
+\midrule
+\ScoreRows
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{minipage}[t]{0.52\textwidth}
+\small
+Reading the table:
+\begin{itemize}
+  \item Experts 59, 76 and 92 are used at $t$ and in most of the next 8 tokens: highest scores, high $y_t$.
+  \item Expert 71 is the miss of this event (not resident at the start of $t$). It is used again at $t{+}1$, $t{+}2$,
+        $t{+}4$: $y_t=0.556$.
+  \item Experts 10 and 31 score $\approx0.23$ but are not used again within 8 tokens ($y_t=0$): forecast errors.
+  \item The lowest-scoring \emph{unprotected} residents at this event are \ScLowRes. Expert 20 is the one ProbBelady
+        evicts to make room for 71 (Section~\ref{sec:ex}).
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.42\textwidth}
+\small\sffamily
+What the next 8 tokens used (layer \ExLayer):\\[0.3em]
+\footnotesize\ScNext
+\end{minipage}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \ScoreHeatmap
+  \node[font=\sffamily\scriptsize, anchor=south] at (4.96,1.25) {token $t$};
+  \node[font=\sffamily\scriptsize, rotate=90, anchor=south] at (-0.75,-4.0) {expert $e$ (layer \ExLayer)};
+  % legend
+  \begin{scope}[shift={(10.6,-0.4)}]
+    \foreach \i in {0,...,10} {
+      \pgfmathtruncatemacro{\p}{\i*10}
+      \fill[ours!\p!white] (0,-\i*0.3) rectangle ++(0.4,-0.3);
+    }
+    \draw[rule] (0,0) rectangle (0.4,-3.3);
+    \node[font=\sffamily\scriptsize, anchor=west] at (0.45,-0.15) {0};
+    \node[font=\sffamily\scriptsize, anchor=west] at (0.45,-3.15) {$\geq$\HeatVmax};
+    \node[font=\sffamily\scriptsize, anchor=south west] at (-0.05,0.05) {score};
+    \draw[navy, line width=0.5pt] (0,-3.9) rectangle ++(0.4,-0.3);
+    \node[font=\sffamily\scriptsize, anchor=west, text width=2.4cm] at (0.45,-4.05) {resident at the start of $t$ ($C_{t,l}$)};
+    \fill[black] (0.2,-4.95) circle (0.075);
+    \node[font=\sffamily\scriptsize, anchor=west, text width=2.4cm] at (0.45,-4.95) {used at $t$, hit};
+    \fill[grad] (0.2,-5.6) circle (0.075);
+    \node[font=\sffamily\scriptsize, anchor=west, text width=2.4cm] at (0.45,-5.6) {used at $t$, miss};
+  \end{scope}
+\end{tikzpicture}
+\caption{\code{scores[t, \ExLayer, e]} (Phase 2 predictor) for 16 consecutive tokens and 20 experts: the 12 most used
+in the span plus the evicted ones. Frames show $C_{t,l}$ from the ProbBelady simulation of Section~\ref{sec:C}; a
+frame disappears in the column after the expert is evicted; the evicted expert is the palest framed cell without a
+dot in its column.}
+\label{fig:heat}
+\end{figure}
+
+% =====================================================================================================================
+\section{How \texorpdfstring{$C_{t,l}$}{C\_t,l} is computed}\label{sec:C}
+
+\subsection{Dataflow for one training window}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm and 0.5cm]
+  \node[box, text width=3.0cm] (fw) at (1.7,0.3) {student forward\\\scriptsize prompt and answer tokens $<a$ under
+      \code{no\_grad}, then the window $[a, a{+}W)$};
+  \node[dat, text width=3.0cm] (pr) at (6.0,1.3) {\scriptsize\code{at.prompt\_routes}\\$[P, 30, 8]$\\ prompt tokens only};
+  \node[dat, text width=3.0cm] (rt) at (6.0,-0.7) {\scriptsize\code{at.routes}\\$[a{-}P{+}W, 30, 8]$\\
+      answer prefix \textbf{and} window};
+  \draw[ar] (fw.east) -- (pr.west);
+  \draw[ar] (fw.east) -- (rt.west);
+
+  \node[box, text width=2.8cm] (pf) at (10.0,1.3) {\scriptsize\code{prefill\_steps}\\ per layer: the prompt's
+      distinct experts, ascending id};
+  \node[hot, text width=3.0cm] (sc) at (6.0,-2.9) {\scriptsize\code{predict\_trace}\\ \code{scores}
+      $[a{-}P{+}W,30,128]$};
+  \draw[ar] (pr) -- (pf);
+  \draw[ar] (rt) -- (sc);
+
+  \node[box, text width=3.7cm, minimum height=2.6cm] (sim) at (14.6,0.3)
+      {\scriptsize\code{simulate(routes,}\\\code{"prob\_belady", 29,}\\\code{prefill, scores,}\\
+      \code{record\_resident=True)}\\[0.3em] one event loop per layer\\(Fig.~\ref{fig:event})};
+  \draw[ar] (pf.east) -- (sim.west |- pf.east);
+  \draw[ar] (rt.east) -- node[lab, above]{routes} (sim.west |- rt.east);
+  \draw[ar] (sc.east) -| node[lab, above, pos=0.25]{scores (all rows)} ([xshift=-0.8cm]sim.south);
+
+  \node[box, text width=3.3cm] (cut) at (14.6,-4.9) {\scriptsize per layer \code{resident[l]}, $[a{-}P{+}W,128]$\\
+      $\to$ keep rows \code{wt:} (the window)\\$\to$ stack the 30 layers};
+  \node[loss, text width=3.2cm] (C) at (9.6,-4.9) {$C$\; $[W, 30, 128]$ bool\\\scriptsize a constant: no gradient};
+  \node[loss, text width=2.0cm] (lm) at (1.7,-4.9) {$\mathcal{L}_{\mathrm{miss}}$};
+  \node[loss, text width=1.6cm] (lp) at (1.2,-2.9) {$\mathcal{L}_{\mathrm{pred}}$};
+  \draw[ar] ([xshift=0.8cm]sim.south) -- ([xshift=0.8cm]sim.south |- cut.north);
+  \draw[ar] (cut) -- (C);
+  \draw[ar] (C) -- (lm);
+  \draw[ar] (sc.west) -- node[lab, below, font=\sffamily\tiny]{rows \code{wt:wt+W}\\$=\hat P$} (lp.east);
+\end{tikzpicture}
+\caption{\file{moecache/train/train\_router.py}, lines 203--215. The answer tokens before the window are replayed as
+ordinary decode events, so the cache arrives at the window warm and in the state the student's own routing left it.}
+\label{fig:cflow}
+\end{figure}
+
+\subsection{The event loop}
+
+\code{simulate} (\file{moecache/sim/cache.py}, lines 392--485) runs layers independently, each with its own 29 slots.
+For layer $l$ it builds one event sequence: first one event per distinct prompt expert (ascending id, token $-1$),
+then one event per decode token holding its 8 experts in ascending id order. The numba kernel \code{\_sim\_core}
+(lines 52--288) then processes the events one by one, as in Figure~\ref{fig:event}.
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[node distance=0.32cm and 0.6cm, scale=0.85, transform shape]
+  \node[box, text width=4.0cm] (rec) {\textbf{1. record}\quad \code{resident[n] = slots}\\\scriptsize this row is $C_{t,l}$};
+  \node[box, text width=4.0cm, below=of rec] (pro) {\textbf{2. protect} the event's experts\\\scriptsize
+      \code{stamp[e] = n+1}: they cannot be evicted};
+  \node[box, text width=4.0cm, below=of pro] (hit) {\textbf{3. hits}: refresh \code{last[e]}\\\scriptsize for every needed
+      expert already resident};
+  \node[dec, below=0.55cm of hit] (nx) {next needed\\expert $e$\\not resident?};
+  \node[dec, below=0.7cm of nx] (full) {29 slots\\full?};
+  \node[box, text width=3.9cm, right=1.2cm of full] (vic) {\textbf{victim} = unprotected resident with the
+      \textbf{lowest} \code{scores[t,l,v]};\\ ties: least recently used};
+  \node[box, text width=2.2cm, right=0.6cm of vic] (ev) {evict $v$};
+  \node[box, text width=3.0cm, below=0.8cm of full] (ins) {\textbf{load} $e$: \code{misses[n] += 1}\\
+      set \code{ins[e]}, \code{last[e]}};
+  \node[box, text width=2.2cm, right=1.6cm of nx] (done) {next event};
+
+  \draw[ar] (rec) -- (pro);
+  \draw[ar] (pro) -- (hit);
+  \draw[ar] (hit) -- (nx);
+  \draw[ar] (nx) -- node[lab, right]{yes} (full);
+  \draw[ar] (nx) -- node[lab, above]{no more} (done);
+  \draw[ar] (full) -- node[lab, above]{yes} (vic);
+  \draw[ar] (vic) -- (ev);
+  \draw[ar] (ev.south) |- (ins.east);
+  \draw[ar] (full) -- node[lab, right]{no} (ins);
+  \draw[ar] (ins.west) -- ++(-1.6,0) |- ($(hit.south)!0.5!(nx.north)$);
+  \draw[ar] (done.north) |- (rec.east);
+\end{tikzpicture}
+\caption{One event of \code{\_sim\_core}. Victims come from \code{\_victim} (cache.py, lines 310--346), whose
+ProbBelady key is \code{\_score\_of} (lines 299--307): the score of the current token's row, or $-\infty$ during the
+prompt. The simulator follows the same rules as \code{SlotBook} in the real offloading engine.}
+\label{fig:event}
+\end{figure}
+
+\paragraph{The rules that matter for $C_{t,l}$.}
+\begin{itemize}
+  \item $C_{t,l}$ is recorded \emph{before} the event's own loads: an expert loaded at $t$ is a miss at $t$ and
+        appears in $C_{t+1,l}$. That is what $\mathcal{L}_{\mathrm{miss}}$ needs: ``was it already there when this token asked for it''.
+  \item Within an event, all hits are processed before any miss, and an expert the event uses is never evicted.
+  \item With several misses, victims are chosen one at a time, each the lowest-scoring remaining unprotected resident.
+  \item The forecast used at token $t$ is the one made \emph{at} token $t$ (row $t$ of \code{scores}). Nothing from
+        the future is read, unlike Belady, which evicts the expert whose next use is furthest away.
+  \item In training the simulator runs with no prefetching and no thinking$\to$answer demotion: only demand misses.
+\end{itemize}
+
+\subsection{Example: prefill and twelve events}\label{sec:ex}
+
+Same trace and layer as Section~\ref{sec:scores}, simulated with \code{prob\_belady}, 29 slots and the Phase 2
+scores.
+
+\paragraph{Prefill.} The prompt used \PreDistinct{} distinct experts at layer \ExLayer{}, so prefill makes
+\PreMissesLayer{} loads. Prompt events carry token $-1$, so every score is $-\infty$, all keys tie, and the LRU
+tie-break decides: ProbBelady behaves as LRU here. Because the experts are accessed in ascending id order, the 29 that
+survive are the 29 \emph{highest ids} the prompt used:
+\begin{center}\parbox{0.92\linewidth}{\centering\small $C_{0,\ExLayer}$ = \{\PreResident\}}\end{center}
+This is an artefact of the prefill rule inherited from the original report, not a property of the routers. It only
+sets the starting state: prompt experts the answer keeps using (90, 92 and 99 here) stay resident, and the others are
+evicted as the answer proceeds.
+
+\paragraph{Decode events.} Tokens 1000--1011 of layer \ExLayer. Misses are in bold. The last two columns check the
+eviction rule: the first victim of each event is the unprotected resident with the lowest score.
+
+\begin{center}\small\sffamily
+\begin{tabular}{r>{\raggedright\arraybackslash}p{5.2cm}c>{\raggedright\arraybackslash}p{4.2cm}cc}
+\toprule
+$t$ & experts used (misses bold) & misses & evicted (its score) & lowest unprotected score & $|C_{t,l}|$ \\
+\midrule
+\EventRows
+\bottomrule
+\end{tabular}
+\end{center}
+
+For example, at $t=1003$ expert 71 is not in $C_{1003,\ExLayer}$, so it is a miss; all 29 slots are full, and among
+the 22 residents the token does not use, expert 20 has the lowest score (0.065), so it is evicted and 71 takes its
+slot. $C_{1004,\ExLayer}$ therefore contains 71 and not 20, and the next token's use of 71 is a hit.
+
+\paragraph{Whole trace, all 30 layers.} Demand misses of this trace's decode tokens with 29 slots per layer:
+\begin{center}\small\sffamily
+\begin{tabular}{lrr}
+\toprule
+policy & misses & miss rate \\
+\midrule
+LRU & \MissLru & \RateLru\% \\
+ProbBelady (Phase 2 predictor) & \MissProb & \RateProb\% \\
+Belady (oracle, reads the future) & \MissBel & \RateBel\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+ProbBelady closes part of the gap between LRU and the oracle. Router training then changes the routes themselves so
+that this gap and the miss count both shrink (Table~\ref{tab:rounds}).
+
+% =====================================================================================================================
+\section{Summary}
+
+\begin{itemize}
+  \item One predictor, one call per window: \code{scores} gives both $C_{t,l}$ (through ProbBelady eviction) and
+        $\hat P_{t,l}$ (its window slice). Neither carries a gradient.
+  \item The predictor is fitted in Phase 2 on the original routers' traces, then refitted at steps 133, 266 and 399 on
+        40 fresh traces of the current routers (2 epochs, warm start). The last refit is the one to deploy with the
+        trained routers.
+  \item $\text{scores}[t,l,e]$ estimates the discounted use of expert $e$ over the next 8 tokens; eviction uses only
+        the order of the residents' scores.
+  \item $C_{t,l}$ is the simulator's slot set at the start of event $(t,l)$, after replaying the prompt (as LRU in
+        ascending id order) and every earlier answer token of the student.
+\end{itemize}
+
+\end{document}

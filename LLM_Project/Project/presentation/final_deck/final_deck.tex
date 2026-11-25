@@ -1,0 +1,890 @@
+% Final presentation deck, built from slides_final.pdf: model, router training (diagram per idea) and results.
+% Same palette and fonts as ../slides.tex. Build: xelatex final_deck.tex (twice; MiKTeX, needs pgfplots).
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage{fontspec}
+\usefonttheme{professionalfonts}
+\setsansfont{Arial}
+\newfontfamily\titlefont{Goudy Old Style}
+\newfontfamily\codefont{Consolas}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,decorations.pathreplacing,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\definecolor{titleblue}{HTML}{1C3894}
+\definecolor{navy}{HTML}{002060}
+\definecolor{orig}{HTML}{2F5DA8}
+\definecolor{ours}{HTML}{C8571F}
+\definecolor{good}{HTML}{1F7A5C}
+\definecolor{grad}{HTML}{C0392B}
+\definecolor{ink}{HTML}{1F1F1F}
+\definecolor{muted}{HTML}{5F6B7A}
+\definecolor{soft}{HTML}{EEF2F8}
+\definecolor{rule}{HTML}{C9D1DD}
+\definecolor{fifo}{HTML}{7A8699}
+\definecolor{sl}{HTML}{DCE8FA}
+\definecolor{gl}{HTML}{FBDDC4}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{frametitle}{fg=navy}
+\setbeamerfont{frametitle}{size=\LARGE}
+\setbeamerfont{framesubtitle}{size=\small}
+\setbeamercolor{framesubtitle}{fg=muted}
+\makeatletter
+\setbeamertemplate{frametitle}{%
+  \vskip0.6em
+  {\titlefont\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par}
+  \ifx\insertframesubtitle\@empty\else
+    \vskip0.15em{\usebeamerfont{framesubtitle}\usebeamercolor[fg]{framesubtitle}\insertframesubtitle\par}
+  \fi
+  \vskip0.1em{\color{rule}\rule{\linewidth}{0.6pt}}\vskip0.1em}
+\makeatother
+\setbeamertemplate{footline}{%
+  \hspace*{1.6em}{\tiny\color{muted}Predictable, not sticky \,\textperiodcentered\, Group 10 (AI60213)}%
+  \hfill{\scriptsize\color{muted}\insertframenumber}\hspace*{1.6em}\vskip0.8em}
+\setbeamertemplate{itemize item}{\raisebox{0.18ex}{\textcolor{navy}{\tiny$\blacksquare$}}}
+\setbeamersize{text margin left=1.6em,text margin right=1.6em}
+\setlength{\leftmargini}{1.0em}
+
+\newcommand{\code}[1]{{\codefont\fontsize{7}{8}\selectfont #1}}
+\newcommand{\tcode}[1]{{\codefont\fontsize{5.6}{6.4}\selectfont\color{muted}#1}}
+\newcommand{\src}[1]{{\scriptsize\color{muted}#1}}
+\newcommand{\stat}[3]{%
+  \begin{minipage}[t]{\linewidth}\raggedright{\color{#2}\titlefont\fontsize{24}{26}\selectfont #1}\\[2pt]
+  {\footnotesize\bfseries\color{navy}#3}\end{minipage}}
+\newcommand{\sectionslide}[2]{%
+  {\setbeamertemplate{footline}{}
+  \begin{frame}
+    \vfill
+    {\color{ours}\rule{2.4em}{2pt}}\par\vskip0.6em
+    {\titlefont\fontsize{30}{34}\selectfont\color{titleblue}#1\par}
+    \vskip0.5em{\large\color{muted}#2\par}
+    \vfill
+  \end{frame}}}
+
+\tikzset{
+  box/.style={draw=navy!55, fill=soft, rounded corners=3pt, align=center, font=\scriptsize, inner sep=3.5pt,
+              minimum height=2.1em},
+  hot/.style={box, draw=ours, fill=ours!10},
+  cold/.style={box, draw=orig, fill=orig!8},
+  okb/.style={box, draw=good, fill=good!8},
+  cst/.style={box, draw=muted, fill=white, dashed},
+  lossb/.style={box, draw=grad, fill=grad!7, font=\scriptsize\bfseries},
+  dec/.style={draw=navy!70, fill=white, diamond, aspect=2.2, align=center, font=\tiny, inner sep=1pt},
+  arr/.style={-{Stealth[length=2mm]}, draw=navy!75, line width=0.65pt},
+  garr/.style={-{Stealth[length=2mm]}, draw=grad, line width=0.8pt, dashed},
+  carr/.style={-{Stealth[length=2mm]}, draw=muted, line width=0.6pt, dashed},
+  lab/.style={font=\tiny, color=muted, align=center},
+}
+\pgfplotsset{
+  slide/.style={axis line style={rule}, tick style={draw=none}, ticklabel style={font=\scriptsize},
+    label style={font=\scriptsize}, grid style={rule!70}, nodes near coords style={font=\tiny\bfseries},
+    xbar/.append style={every node near coord/.append style={anchor=west, xshift=1pt}},
+    legend style={draw=none, font=\scriptsize, fill=none}, legend cell align=left},
+  dotlegend/.style={},
+}
+
+\begin{document}
+
+% ================================================================================================== title
+{\setbeamertemplate{footline}{}
+\begin{frame}
+  \vfill
+  \begin{center}
+    {\titlefont\fontsize{32}{36}\selectfont\color{titleblue}Predictable, not sticky\par}
+    \vskip0.4em
+    {\large\color{navy}Cache-aware routing for offloaded mixture-of-experts\par}
+    \vskip0.3em
+    {\small\color{muted}Gemma 4 26B-A4B \,\textperiodcentered\, 29 of 128 experts per layer on the GPU\par}
+    \vskip1.4em
+    {\small\color{muted}Foundation of Large Language Models (AI60213) \,\textperiodcentered\, Group 10\par}
+    \vskip1.0em
+    \renewcommand{\arraystretch}{1.15}
+    {\footnotesize
+    \begin{tabular}{@{}l@{\hspace{2.5em}}l@{}}
+      Shubhajeet Das & 24AI10013 \\ Kingshuk Patra & 24AI10031 \\
+      Putha Sai Dharanidhar Ram & 24AI10004 \\ Hansini Arangi & 24AI10018 \\
+    \end{tabular}}
+  \end{center}
+  \vfill
+\end{frame}}
+
+% ================================================================================================== part 1
+\sectionslide{The model}{Gemma 4 26B-A4B: where the experts sit and what they cost}
+
+\begin{frame}{Model at a glance}
+  \framesubtitle{Every one of the 30 layers is MoE: 128 routed experts, top 8 per token, plus a small shared dense MLP}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.56\textwidth}
+    \renewcommand{\arraystretch}{1.12}\footnotesize
+    \begin{tabular}{@{}lr@{}}
+      \toprule
+      \textbf{\color{navy}Setting} & \textbf{\color{navy}Value} \\
+      \midrule
+      decoder layers & 30 \\
+      hidden size $d$ & 2{,}816 \\
+      vocabulary $V$ & 262{,}144 \\
+      query heads / KV heads (sliding, global) & 16 / 8, 2 \\
+      head dim (sliding / global) & 256 / 512 \\
+      sliding window & 1{,}024 \\
+      experts / routed per token & \textbf{128 / 8} \\
+      expert width / shared MLP width & 704 / 2{,}112 \\
+      logit soft-cap / context & 30 / 262{,}144 \\
+      \bottomrule
+    \end{tabular}
+    \column{0.38\textwidth}
+    \vskip0.3em
+    \stat{25.23 B}{navy}{total parameters (text decoder)}\par\vskip0.9em
+    \stat{3.82 B}{ours}{active per token (``A4B'')}\par\vskip0.9em
+    \stat{51.6 GB}{good}{BF16 weights incl. vision tower}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{End-to-end data flow}
+  \framesubtitle{One sequence of $T$ tokens; the LM head reuses the embedding matrix}
+  \centering
+  \begin{tikzpicture}[font=\scriptsize]
+    \node[box] (ids) at (0,0) {\code{input\_ids}\\$[T]$};
+    \node[cold] (emb) at (2.5,0) {\code{embed\_tokens}\\$[262144, 2816]$\\$\times\sqrt{2816}$};
+    \node[draw=navy!70, circle, inner sep=1.5pt, fill=white] (cup) at (4.5,0) {$\cup$};
+    \node[okb, text width=3.1cm] (dec) at (7.1,0) {\textbf{30 decoder layers}\\S S S S S \textbf{G} $\times5$\\residual $[T, 2816]$};
+    \node[box] (norm) at (9.8,0) {norm};
+    \node[cold] (head) at (12.1,0) {\code{lm\_head}\\tied to \code{embed\_tokens}};
+    \node[hot] (cap) at (12.1,-2.0) {$30\cdot\tanh(z/30)$\\soft-cap};
+    \node[box] (lg) at (9.3,-2.0) {logits\\$[T, 262144]$};
+    \node[box, fill=violet!8, draw=violet!60] (vt) at (0.3,-2.0) {vision tower\\27 layers, $d_v{=}1152$};
+    \node[box, fill=violet!8, draw=violet!60] (ev) at (2.9,-2.0) {\code{embed\_vision}\\$[2816,1152]$};
+    \draw[arr] (ids) -- (emb); \draw[arr] (emb) -- (cup); \draw[arr] (cup) -- (dec); \draw[arr] (dec) -- (norm);
+    \draw[arr] (norm) -- (head); \draw[arr] (head) -- (cap); \draw[arr] (cap) -- (lg);
+    \draw[arr] (vt) -- (ev); \draw[arr] (ev.east) -| (cup.south);
+    \node[lab] at (2.0,-2.9) {image soft tokens replace the placeholder positions (280 per image)};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Layer schedule: 25 sliding + 5 global}
+  \framesubtitle{Global attention every sixth layer; the last layer is always global}
+  \centering
+  \begin{tikzpicture}
+    \foreach \i in {0,...,29} {
+      \pgfmathtruncatemacro{\g}{mod(\i+1,6)==0 ? 1 : 0}
+      \ifnum\g=1 \def\c{gl}\def\t{G}\else\def\c{sl}\def\t{S}\fi
+      \node[draw=rule, fill=\c, minimum width=0.4cm, minimum height=0.55cm, font=\tiny\bfseries, inner sep=0pt]
+        at (\i*0.47,0) {\t};
+      \node[font=\tiny, color=muted] at (\i*0.47,-0.45) {\i};
+    }
+  \end{tikzpicture}
+  \vskip1.0em
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+    \begin{tikzpicture}\node[box, fill=sl, text width=0.92\linewidth, align=left, font=\footnotesize] {%
+      \textbf{Sliding (S)}\\[2pt]
+      local window of 1{,}024 tokens\\
+      16 Q $\times$ 256, \textbf{8} KV $\times$ 256 (GQA 2)\\
+      RoPE $\theta=10^4$ on all dims};\end{tikzpicture}
+    \column{0.47\textwidth}
+    \begin{tikzpicture}\node[box, fill=gl, draw=ours, text width=0.92\linewidth, align=left, font=\footnotesize] {%
+      \textbf{Global (G)}: layers 5, 11, 17, 23, 29\\[2pt]
+      full causal attention\\
+      16 Q $\times$ 512, \textbf{2} KV $\times$ 512 (GQA 8), K = V\\
+      p-RoPE $\theta=10^6$ on 25\% of dims};\end{tikzpicture}
+  \end{columns}
+  \vskip0.8em
+  \centering\src{All 30 layers carry the same MoE feed-forward block.}
+\end{frame}
+
+\begin{frame}{Inside one MoE layer: the router we train}
+  \framesubtitle{The router picks 8 of 128 experts; only its 3 tensors per layer are trainable}
+  \centering
+  \begin{tikzpicture}[font=\scriptsize]
+    \node[box] (r) at (0,0) {residual\\$r_{t,l}$};
+    \node[box] (att) at (2.1,0) {attention\\S or G};
+    \node[box] (mlp) at (5.2,1.15) {shared dense MLP\\width 2{,}112};
+    \node[hot, text width=2.6cm] (rt) at (4.8,-1.15) {\textbf{router} $\theta_l$\\$z = A_l\,(\hat r\odot\sigma_l)/\sqrt{H}$};
+    \node[hot, text width=2.4cm] (top) at (8.0,-1.15) {top-8 of $\mathrm{softmax}(z)$\\$w_i = \pi_i/\!\sum_{S}\pi_j\cdot s_i$};
+    \node[box, text width=2.0cm] (ex) at (11.2,-1.15) {8 of 128 experts\\$\sum_i w_i\,E_i(\cdot)$};
+    \node[draw=navy!70, circle, inner sep=1.5pt, fill=white] (sum) at (11.2,1.15) {$+$};
+    \node[box] (out) at (13.2,1.15) {post-norm\\$+$ residual};
+    \draw[arr] (r) -- (att);
+    \draw[arr] (att.east) -- ++(0.35,0) |- (mlp.west);
+    \draw[arr] (att.east) -- ++(0.35,0) |- (rt.west);
+    \draw[arr] (rt) -- (top); \draw[arr] (top) -- (ex);
+    \draw[arr] (mlp) -- (sum); \draw[arr] (ex) -- (sum); \draw[arr] (sum) -- (out);
+    \node[cst, text width=11.5cm] at (6.6,-2.75) {%
+      \textbf{trainable per layer:}\; $A_l$ \code{ffn\_gate\_inp.weight} $128\times2816$ \;\textperiodcentered\;
+      $\sigma_l$ \code{ffn\_gate\_inp.scale} $2816$ \;\textperiodcentered\; $s_l$ \code{ffn\_down\_exps.scale} $128$};
+  \end{tikzpicture}
+  \vskip0.2em\src{$\hat r$ = RMSNorm of the residual (no learned scale). 30 layers $\times$ 3 tensors = 90 tensors, 10.9 M parameters (0.043\%).}
+\end{frame}
+
+\begin{frame}{Parameters per layer: total vs. active}
+  \framesubtitle{Experts hold 93.5\% of a layer's weights but only 47\% of its active weights}
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    & \multicolumn{2}{c}{\textbf{\color{navy}Sliding layer}} & \multicolumn{2}{c}{\textbf{\color{navy}Global layer}} \\
+    \cmidrule(lr){2-3}\cmidrule(l){4-5}
+    Component & total & active / token & total & active / token \\
+    \midrule
+    Attention (q,k,v,o + qk-norms) & 34{,}603{,}520 & 34{,}603{,}520 & 49{,}021{,}952 & 49{,}021{,}952 \\
+    Dense MLP & 17{,}842{,}176 & 17{,}842{,}176 & 17{,}842{,}176 & 17{,}842{,}176 \\
+    Router & 363{,}392 & 363{,}392 & 363{,}392 & 363{,}392 \\
+    Experts & 761{,}266{,}176 & \textbf{\color{ours}47{,}579{,}136} & 761{,}266{,}176 & \textbf{\color{ours}47{,}579{,}136} \\
+    Norms ($7\times2816$) & 19{,}712 & 19{,}712 & 19{,}712 & 19{,}712 \\
+    \midrule
+    \textbf{Layer total} & \textbf{814{,}094{,}976} & \textbf{100{,}407{,}936} & \textbf{828{,}513{,}408} & \textbf{114{,}826{,}368} \\
+    \bottomrule
+  \end{tabular}
+  \vskip1.0em
+  \begin{tikzpicture}\node[box, fill=soft, font=\footnotesize, inner sep=6pt] {%
+    active experts $= 8 \times 3\,d\,d_{\mathrm{exp}} = 8\times3\times2816\times704 = 47{,}579{,}136 \;=\; \tfrac{8}{128}$ of 761.3 M};
+  \end{tikzpicture}
+\end{frame}
+
+% ================================================================================================== part 2
+\sectionslide{Router training}{Keep the outputs, change the routes: four losses on teacher-forced windows}
+
+\begin{frame}{The objective and its two gradient paths}
+  \framesubtitle{Only $\mathcal L_{\mathrm{KL}}$ goes through the network; the cache terms act directly on each router's softmax}
+  \centering
+  {\large $\mathcal L = \mathcal L_{\mathrm{KL}} + \lambda\,\mathcal L_{\mathrm{miss}} + \mu\,\mathcal L_{\mathrm{pred}} + \nu\,\mathcal L_{\mathrm{util}},
+  \qquad \lambda=\mu=\nu=0.1$}\par\vskip0.6em
+  \begin{tikzpicture}[font=\scriptsize]
+    \node[box] (win) at (0,1.2) {window\\$[a, a{+}W)$};
+    \node[box, text width=2.8cm] (lay) at (3.1,1.2) {30 layers\\frozen, checkpointed};
+    \node[box] (head) at (6.0,1.2) {LM head\\frozen};
+    \node[lossb] (kl) at (8.6,1.2) {$\mathcal L_{\mathrm{KL}}$};
+    \node[hot, text width=2.2cm] (rt) at (3.1,-0.5) {routers $\theta_l$\\trainable};
+    \node[box, text width=2.5cm] (pi) at (6.0,-0.5) {$\pi_{t,l}=\mathrm{softmax}(z_{t,l})$\\on detached inputs};
+    \node[lossb] (lm) at (8.6,0.1) {$\mathcal L_{\mathrm{miss}}$};
+    \node[lossb] (lp) at (8.6,-0.65) {$\mathcal L_{\mathrm{pred}}$};
+    \node[lossb] (lu) at (8.6,-1.4) {$\mathcal L_{\mathrm{util}}$};
+    \node[cst] (C) at (11.6,0.1) {$C_{t,l}$ from the simulator};
+    \node[cst] (P) at (11.6,-0.65) {$\hat P_{t,l}$ from the predictor};
+    \node[cst] (G) at (11.6,-1.4) {gates $R, g_t, \omega_l$};
+    \draw[arr] (win) -- (lay); \draw[arr] (lay) -- (head); \draw[arr] (head) -- (kl);
+    \draw[arr] (rt) -- node[lab, right]{top-8 weights $w$} (lay);
+    \draw[arr] (rt) -- (pi);
+    \draw[arr] (pi.east) -- (lm.west); \draw[arr] (pi.east) -- (lp.west); \draw[arr] (pi.east) -- (lu.west);
+    \draw[carr] (C) -- (lm); \draw[carr] (P) -- (lp); \draw[carr] (G.west) -- ++(-0.3,0) |- (lm.east);
+    \node[font=\scriptsize\bfseries, text=grad, anchor=west] at (-0.6,-1.9) {long path};
+    \node[font=\scriptsize, anchor=west] at (0.8,-1.9) {$\mathcal L_{\mathrm{KL}}\to$ head $\to h_t\to w\to z\to\theta$, through all later layers};
+    \node[font=\scriptsize\bfseries, text=ours, anchor=west] at (-0.6,-2.35) {short path};
+    \node[font=\scriptsize, anchor=west] at (0.8,-2.35) {loss $\to\pi_{t,l}\to z_{t,l}\to\theta_l$, same layer only; $C$, $\hat P$ and gates are constants};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Teacher-forced windows}
+  \framesubtitle{The student reads the original model's own answer; only a 1{,}024-token window is back-propagated}
+  \centering
+  \begin{tikzpicture}[font=\scriptsize]
+    \draw[fill=soft, draw=rule] (0,0) rectangle (2.4,0.75); \node at (1.2,0.375) {prompt};
+    \draw[fill=orig!10, draw=orig] (2.4,0) rectangle (7.0,0.75); \node[align=center] at (4.7,0.375) {answer tokens $< a$\\\code{torch.no\_grad()}};
+    \draw[fill=ours!14, draw=ours, line width=0.8pt] (7.0,0) rectangle (11.2,0.75); \node[align=center] at (9.1,0.375) {\textbf{window} $[a, a{+}W)$\\back-propagated};
+    \draw[fill=white, draw=rule, dashed] (11.2,0) rectangle (14.2,0.75); \node[color=muted] at (12.7,0.375) {unused this step};
+    \foreach \x/\l in {0/0, 2.4/P, 7.0/a, 11.2/a{+}W} \node[font=\tiny, color=muted] at (\x,-0.2) {$\l$};
+    \draw[decorate, decoration={brace, amplitude=4pt}, draw=muted] (0,0.9) -- (14.2,0.9)
+      node[midway, above=4pt, font=\tiny, color=muted] {same \code{input\_ids} as the original model's recorded answer (teacher forcing)};
+    \node[cold, text width=3.6cm] (pre) at (3.6,-1.6) {fills the KV cache and records\\the \textbf{student's} prefix routes};
+    \node[box, text width=3.3cm] (st) at (8.1,-1.6) {stored per token: teacher top-64\\log-probs + tail, original top-3};
+    \node[hot, text width=2.6cm] (sr) at (11.9,-1.6) {student hard routes\\+ router inputs};
+    \draw[arr] (4.7,0) -- (pre.north);
+    \draw[arr] (8.1,0) -- (st.north);
+    \draw[arr] (10.4,0) -- (sr.north);
+    \node[lossb] (kl) at (8.1,-2.95) {$\mathcal L_{\mathrm{KL}}$, rank gate $R$};
+    \node[box] (sim) at (11.9,-2.95) {simulator $\to C_{t,l}$};
+    \draw[arr] (st) -- (kl); \draw[arr] (sr) -- (sim);
+    \draw[arr] (pre.south) -- ++(0,-1.75) -| (sim.south);
+  \end{tikzpicture}
+  \vskip0.2em\src{Each step draws a random train trace and a random start $a$; windows from different steps may overlap.}
+\end{frame}
+
+\begin{frame}{One training step: stored vs. computed}
+  \framesubtitle{Tokens and teacher statistics are fetched; routes, residency and forecasts are recomputed every step}
+  \centering
+  \begin{tikzpicture}[font=\scriptsize]
+    \node[cold, text width=3.6cm, align=left, minimum height=4.6cm] (store) at (0,0) {%
+      \textbf{stored trace} \code{tr.z}\\[4pt]
+      \code{input\_ids}: prompt + answer\\[2pt]
+      \code{teacher\_lp}, \code{teacher\_tail}:\\top-64 log-probs + tail\\[2pt]
+      \code{top\_idx}: original experts\\[2pt]
+      \code{phases}: thinking / answer\\[6pt]
+      \textbf{fixed once}: $H^0_l$ (32 traces),\\layer weights $\omega_l$};
+    \node[box, text width=4.4cm] (s1) at (5.6,1.75) {\textbf{1} prefix forward, \code{no\_grad}\\KV cache + student prefix routes};
+    \node[box, text width=4.4cm] (s2) at (5.6,0.6) {\textbf{2} window forward with autograd\\hidden states $h_t$, routes, router inputs};
+    \node[box, text width=4.4cm] (s3) at (5.6,-0.55) {\textbf{3} \code{simulate} (ProbBelady, 29 slots)\\$\to C_{t,l}$};
+    \node[box, text width=4.4cm] (s4) at (5.6,-1.7) {\textbf{4} \code{predict\_trace} $\to\hat P_{t,l}$\\(predictor frozen, refit between rounds)};
+    \node[lossb, text width=2.5cm] (L) at (10.3,0) {$\mathcal L_{\mathrm{KL}}, \mathcal L_{\mathrm{miss}},$\\$\mathcal L_{\mathrm{pred}}, \mathcal L_{\mathrm{util}}$\\one \code{backward()}};
+    \draw[arr] (store.east) -- ++(0.35,0) |- (s1.west);
+    \draw[arr] (store.east) -- ++(0.35,0) |- (s2.west);
+    \draw[arr] (s1) -- (s2); \draw[arr] (s2) -- (s3); \draw[arr] (s3) -- (s4);
+    \foreach \n in {s2,s3,s4} \draw[arr] (\n.east) -- (L.west);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{How $C_{t,l}$ is built for a window}
+  \framesubtitle{The student's own routes, replayed through the deployed cache policy; the result is a constant}
+  \centering
+  \begin{tikzpicture}[font=\scriptsize, scale=0.74, transform shape]
+    \node[box, text width=2.8cm] (fw) at (1.6,0.3) {student forward\\prompt and answer $<a$\\under \code{no\_grad}, then\\the window $[a, a{+}W)$};
+    \node[cold, text width=2.9cm] (pr) at (5.8,1.4) {\code{at.prompt\_routes}\\$[P, 30, 8]$, prompt only};
+    \node[cold, text width=2.9cm] (rt) at (5.8,-0.7) {\code{at.routes}\\$[a{-}P{+}W, 30, 8]$\\prefix \textbf{and} window};
+    \node[box, text width=2.7cm] (pf) at (9.8,1.4) {\code{prefill\_steps}\\distinct prompt experts,\\ascending id};
+    \node[hot, text width=2.9cm] (sc) at (5.8,-2.9) {\code{predict\_trace}\\\code{scores} $[a{-}P{+}W,30,128]$};
+    \node[box, text width=3.6cm, minimum height=2.5cm] (sim) at (14.5,0.3)
+      {\code{simulate(routes,}\\\code{"prob\_belady", 29,}\\\code{prefill, scores,}\\\code{record\_resident=True)}};
+    \node[box, text width=3.3cm] (cut) at (14.5,-4.7) {\code{resident[l]} per layer\\keep rows \code{wt:}\\stack the 30 layers};
+    \node[lossb, text width=3.0cm] (C) at (9.6,-4.7) {$C$ $[W, 30, 128]$ bool\\no gradient};
+    \node[lossb] (lm) at (1.6,-4.7) {$\mathcal L_{\mathrm{miss}}$};
+    \node[lossb] (lp) at (1.2,-2.9) {$\mathcal L_{\mathrm{pred}}$};
+    \draw[arr] (fw.east) -- (pr.west); \draw[arr] (fw.east) -- (rt.west);
+    \draw[arr] (pr) -- (pf); \draw[arr] (rt) -- (sc);
+    \draw[arr] (pf.east) -- (sim.west |- pf.east);
+    \draw[arr] (rt.east) -- node[lab, above]{routes} (sim.west |- rt.east);
+    \draw[arr] (sc.east) -| node[lab, above, pos=0.25]{scores (all rows)} ([xshift=-0.8cm]sim.south);
+    \draw[arr] ([xshift=0.8cm]sim.south) -- ([xshift=0.8cm]sim.south |- cut.north);
+    \draw[arr] (cut) -- (C); \draw[arr] (C) -- (lm);
+    \draw[arr] (sc.west) -- node[lab, below]{rows \code{wt:wt+W} $=\hat P$} (lp.east);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{The simulator's event loop (one event = one token, one layer)}
+  \framesubtitle{Row $n$ of \code{resident} is the slot set at the start of the event: that row is $C_{t,l}$}
+  \centering
+  \begin{tikzpicture}[font=\scriptsize, scale=0.8, transform shape]
+    \node[okb, text width=2.5cm] (rec) at (0,0) {\textbf{record}\\\code{resident[n] = slots}};
+    \node[box, text width=2.5cm] (pro) at (3.3,0) {\textbf{protect}\\the event's 8 experts};
+    \node[box, text width=2.5cm] (hit) at (6.6,0) {\textbf{hits}\\refresh \code{last[e]}};
+    \node[dec] (nx) at (10.0,0) {next needed\\expert missing?};
+    \node[box] (ne) at (10.0,1.55) {next event};
+    \node[dec] (full) at (10.0,-1.95) {29 slots\\full?};
+    \node[hot, text width=3.2cm] (vic) at (6.3,-1.95) {\textbf{victim}: unprotected resident\\with the lowest \code{scores[t,l,v]}\\ties: least recently used};
+    \node[box, text width=2.0cm] (ev) at (2.9,-1.95) {\textbf{evict} $v$\\swap-remove};
+    \node[box, text width=2.6cm] (ld) at (10.0,-3.75) {\textbf{load} $e$\\\code{misses[n] += 1}};
+    \draw[arr] (rec) -- (pro); \draw[arr] (pro) -- (hit); \draw[arr] (hit) -- (nx);
+    \draw[arr] (nx) -- node[lab, right]{no more} (ne);
+    \draw[arr] (ne.west) -| (rec.north);
+    \draw[arr] (nx) -- node[lab, right]{yes} (full);
+    \draw[arr] (full) -- node[lab, above]{yes} (vic); \draw[arr] (vic) -- (ev);
+    \draw[arr] (ev.south) |- (ld.west);
+    \draw[arr] (full) -- node[lab, right]{no} (ld);
+    \draw[arr] (ld.east) -- ++(1.0,0) |- (nx.east);
+  \end{tikzpicture}
+  \par\src{Slot changes during event $n$ appear in row $n{+}1$. Related: Cache-Aware Joint Router Adaptation
+  (arXiv 2609.04895), one-step forecast, no simulated cache.}
+\end{frame}
+
+\begin{frame}{$\mathcal L_{\mathrm{miss}}$: the expected miss}
+  \framesubtitle{A smooth surrogate for the miss count: routing mass on experts that are neither cached nor protected}
+  \centering
+  \[
+    a_{t,l,e} = \mathbf 1[e\notin C_{t,l}]\;\mathbf 1[e\notin R_{t,l}]
+    \qquad
+    \mathcal L_{\mathrm{miss}} = \frac{1}{WL}\sum_{t=1}^{W}\sum_{l=1}^{L} g_t\,\omega_l \sum_{e=1}^{E}\pi_{t,l}(e)\,a_{t,l,e}
+  \]
+  \vskip0.4em
+  \begin{tikzpicture}[font=\scriptsize]
+    \node[box] (pi) at (0,0) {$\pi$\\$[W,L,E]$};
+    \node[box] (m) at (2.6,0) {$\times\,a$\\not cached, not protected};
+    \node[box] (s) at (5.5,0) {$\sum_e$\\$[W,L]$};
+    \node[box] (w) at (7.6,0) {$\times\,\omega_l$\\layer weight};
+    \node[box] (g) at (10.0,0) {$\times\,g_t$, mean\\token gate};
+    \node[lossb] (L) at (12.4,0) {$\mathcal L_{\mathrm{miss}}$};
+    \draw[arr] (pi) -- (m); \draw[arr] (m) -- (s); \draw[arr] (s) -- (w); \draw[arr] (w) -- (g); \draw[arr] (g) -- (L);
+    \node[font=\tiny] at (2.6,-0.75) {\tcode{pi*(\textasciitilde resident)*(\textasciitilde rank\_gate)}};
+    \node[font=\tiny] at (5.5,-0.75) {\tcode{.sum(-1)}};
+    \node[font=\tiny] at (7.6,-0.75) {\tcode{*layer\_weight}};
+    \node[font=\tiny] at (10.0,-0.75) {\tcode{(*token\_gate).mean()}};
+  \end{tikzpicture}
+  \vskip0.8em
+  \begin{columns}[T,onlytextwidth]
+    \column{0.32\textwidth}\begin{tikzpicture}\node[cst, text width=0.9\linewidth, font=\scriptsize] {$R_{t,l}$: original router's top $r_0=3$, never penalised};\end{tikzpicture}
+    \column{0.32\textwidth}\begin{tikzpicture}\node[cst, text width=0.9\linewidth, font=\scriptsize] {$g_t = 1-\tilde H_{t-1}$: small right after an uncertain token};\end{tikzpicture}
+    \column{0.32\textwidth}\begin{tikzpicture}\node[cst, text width=0.9\linewidth, font=\scriptsize] {$\omega_l$: misses saved per unit of KL, mean 1};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{$\mathcal L_{\mathrm{miss}}$: the gradient}
+  \framesubtitle{Linear in $\pi$, so the softmax Jacobian gives a closed form}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.5\textwidth}\small
+    \[
+      \frac{\partial\mathcal L_{\mathrm{miss}}}{\partial z_{t,l,k}}
+      = \sum_e c\,a_{t,l,e}\,\underbrace{\pi_e(\delta_{ek}-\pi_k)}_{\partial\pi_e/\partial z_k}
+    \]
+    \[
+      \boxed{\;\frac{\partial\mathcal L_{\mathrm{miss}}}{\partial z_{t,l,k}}
+      = c\;\pi_{t,l}(k)\,\big(a_{t,l,k}-\bar a_{t,l}\big)\;}
+    \]
+    \[
+      c=\frac{g_t\,\omega_l}{WL},\qquad \bar a_{t,l}=\sum_e\pi_{t,l}(e)\,a_{t,l,e}\ \text{(misplaced mass)}
+    \]
+    \column{0.46\textwidth}
+    \begin{tikzpicture}[font=\scriptsize]
+      \node[lossb, text width=4.6cm] (u) at (0,1.2) {$a_k=1$: uncached and unprotected\\gradient $>0$ $\Rightarrow$ $z_k$ \textbf{down}};
+      \node[okb, text width=4.6cm] (d) at (0,-0.2) {$a_k=0$: cached or protected\\gradient $\le0$ $\Rightarrow$ $z_k$ \textbf{up}};
+      \node[box, text width=4.6cm] (p) at (0,-1.6) {push $\propto\pi_k\cdot$ misplaced mass;\\zero once all mass is on cached experts};
+    \end{tikzpicture}
+  \end{columns}
+  \vskip0.6em\centering\src{Verified symbolically (SymPy, $E=2..6$) and against autograd of \code{losses.expected\_miss}.}
+\end{frame}
+
+\begin{frame}{$\mathcal L_{\mathrm{pred}}$: make routing predictable}
+  \framesubtitle{The forecast made at token $t$ is a target for the router's choices 1 to 8 tokens later}
+  \centering
+  {\small\[
+    \mathcal L_{\mathrm{pred}} = \frac{1}{\Gamma}\sum_{j=1}^{8}\gamma^{\,j-1}\frac{1}{(W-j)L}\sum_{t,l} g_{t+j}\,\omega_l
+    \sum_e -\hat q_{t,l}(e)\,m_{t+j,l,e}\log\pi_{t+j,l}(e),
+    \qquad \hat q=\frac{\hat P}{\sum_e\hat P},\ \ m=\lnot R
+  \]}
+  \begin{tikzpicture}[font=\scriptsize]
+    \node[hot, minimum width=1.1cm] (t) at (0,0) {$t$\\$\hat q_{t,l}$};
+    \foreach \j/\w in {1/1.00, 2/0.80, 3/0.64, 4/0.51, 5/0.41, 6/0.33, 7/0.26, 8/0.21} {
+      \node[box, minimum width=1.1cm] (n\j) at (\j*1.45,0) {$t{+}\j$\\$\pi_{t+\j}$};
+      \pgfmathsetmacro{\lw}{0.4+1.6*\w}
+      \pgfmathsetmacro{\bd}{14+\j}
+      \draw[-{Stealth[length=1.6mm]}, draw=ours, line width=\lw pt] (t.north) to[bend left=\bd] (n\j.north);
+      \node[font=\tiny, color=ours] at (\j*1.45,-0.6) {$\gamma^{\j-1}{=}\w$};
+    }
+  \end{tikzpicture}
+  \vskip0.3em
+  \src{$\hat P$: the predictor's discounted use of each expert over the next 8 tokens, normalised to $\hat q$
+  (unnormalised, the term was $\sim$300 vs.\ $\mathcal L_{\mathrm{KL}}\approx10^{-4}$).
+  Code: \code{predicted[:-j].detach() * log\_pi[j:]} for $j=1..8$.}
+\end{frame}
+
+\begin{frame}{$\mathcal L_{\mathrm{pred}}$: gradient and the KL view}
+  \framesubtitle{A discounted cross-entropy: minimised when the router matches the masked, renormalised forecast}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.5\textwidth}\small
+    \[
+      \kappa_e=\frac{\gamma^{j-1}}{\Gamma}\,\frac{g_{t'}\,\omega_l}{(W-j)L}\,\hat q_{t,l}(e)\,m_{t',l,e},\quad t'=t+j
+    \]
+    \[
+      \boxed{\;\frac{\partial}{\partial z_{t',l,k}}\Big(-\sum_e\kappa_e\log\pi_{t',l}(e)\Big)=\pi_{t',l}(k)\sum_e\kappa_e-\kappa_k\;}
+    \]
+    \[
+      \mathrm{CE}=S\cdot D_{\mathrm{KL}}\big(\tilde q\,\|\,\pi_{t'}\big)+\underbrace{S\,H(\tilde q)}_{\text{const.}},\quad
+      \tilde q=\frac{\hat q\,m}{S}
+    \]
+    \column{0.46\textwidth}
+    \begin{tikzpicture}[font=\scriptsize]
+      \node[okb, text width=4.6cm] at (0,1.5) {under-predicted, $\pi_k<\kappa_k/\sum\kappa$\\$\Rightarrow$ $z_k$ \textbf{up}};
+      \node[lossb, text width=4.6cm] at (0,0.35) {over-predicted, $\pi_k>\kappa_k/\sum\kappa$\\$\Rightarrow$ $z_k$ \textbf{down}};
+      \node[box, text width=4.6cm] at (0,-0.85) {protected, $\kappa_k=0$: no upward pull;\\normalisation pushes it down, $\mathcal L_{\mathrm{KL}}$ holds it};
+      \node[cst, text width=4.6cm] at (0,-2.0) {$\hat P$ is a fixed target: numpy + \code{.detach()};\\the predictor is refit between rounds};
+    \end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{$\mathcal L_{\mathrm{KL}}$: keep the outputs}
+  \framesubtitle{Forward KL on the teacher's top-64 tokens plus a tail bucket; the only term on the long path}
+  \centering
+  \[
+    \mathcal L_{\mathrm{KL}}=\frac1W\sum_{t=1}^{W}\sum_{v\in\mathcal V_t\cup\{\text{tail}\}} p_t(v)\big(\log p_t(v)-\log q_t(v)\big),
+    \qquad \log q_t(\text{tail})=\log\Big(1-\sum_{v\in\mathcal V_t}q_t(v)\Big)
+  \]
+  \vskip0.2em
+  \begin{tikzpicture}[font=\scriptsize]
+    \node[box] (h) at (0,0) {$h_t$\\window states};
+    \node[box, text width=2.5cm] (hd) at (2.9,0) {LM head, log-softmax\\128-token checkpointed chunks};
+    \node[hot] (q) at (5.9,0) {$\log q_t$ on\\top-64 + tail};
+    \node[cold] (p) at (5.9,-1.25) {teacher $\log p_t$\\stored};
+    \node[lossb] (kl) at (8.2,-0.6) {$\mathcal L_{\mathrm{KL}}$};
+    \draw[arr] (h) -- (hd); \draw[arr] (hd) -- (q); \draw[arr] (q) -- (kl); \draw[arr] (p) -- (kl);
+    \node[box, text width=4.0cm, fill=grad!5, draw=grad] (bs) at (12.0,-0.6) {%
+      \textbf{blind spot}: $w_i=\dfrac{e^{z_i}}{\sum_{j\in S}e^{z_j}}\,s_i$\\[2pt]
+      $\Rightarrow\ \partial w/\partial z_e=0$ for $e\notin S$};
+  \end{tikzpicture}
+  \vskip0.6em
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}\begin{tikzpicture}\node[cst, text width=0.92\linewidth, font=\scriptsize] {%
+      $\mathcal L_{\mathrm{KL}}$ can only re-weight the 8 experts already chosen; moving mass to other experts is the
+      job of $\mathcal L_{\mathrm{miss}}$, $\mathcal L_{\mathrm{pred}}$, $\mathcal L_{\mathrm{util}}$};\end{tikzpicture}
+    \column{0.48\textwidth}\begin{tikzpicture}\node[cst, text width=0.92\linewidth, font=\scriptsize] {%
+      $s_l$ (per-expert scale) appears only in $w$, so $\mathcal L_{\mathrm{KL}}$ is the only loss that trains it};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{$\mathcal L_{\mathrm{util}}$: no routing collapse}
+  \framesubtitle{A hinge on each layer's window-averaged usage entropy}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.5\textwidth}\small
+    \[
+      \bar u_l=\frac1W\sum_t\pi_{t,l},\qquad H_l=-\sum_e\bar u_l(e)\log\bar u_l(e)
+    \]
+    \[
+      \mathcal L_{\mathrm{util}}=\frac1L\sum_l\max\big(0,\;H^0_l-\delta-H_l\big),\quad\delta=0.1
+    \]
+    \vskip0.3em\scriptsize
+    \begin{itemize}\setlength{\itemsep}{0.3em}
+      \item averaging over the window first keeps each token free to be confident
+      \item when active, $\partial\mathcal L/\partial\bar u(e)\propto\log\bar u(e)+1$: overused experts are pushed down
+      \item main run: entropy 4.21 $\to$ 3.39 nats; $\mathcal L_{\mathrm{util}}=0$ at the start
+    \end{itemize}
+    \column{0.46\textwidth}
+    \begin{tikzpicture}
+      \begin{axis}[slide, width=6.4cm, height=4.6cm, xmin=3.0, xmax=4.6, ymin=0, ymax=0.9,
+          xlabel={layer usage entropy $H_l$ (nats)}, ylabel={penalty}, ytick={0,0.4,0.8},
+          xtick={3.2,3.6,4.0,4.4}, grid=major]
+        \addplot[ours, line width=1.4pt, domain=3.0:4.6, samples=80] {max(0, 4.14 - x)};
+        \addplot[navy, dashed, line width=0.7pt] coordinates {(4.14,0) (4.14,0.9)};
+        \addplot[muted, dotted, line width=0.7pt] coordinates {(4.24,0) (4.24,0.9)};
+        \node[font=\tiny, color=navy, anchor=west] at (axis cs:4.15,0.75) {$H^0_l-\delta$};
+        \node[font=\tiny, color=muted, anchor=west] at (axis cs:4.25,0.6) {$H^0_l$};
+        \node[font=\tiny, color=ours, anchor=west] at (axis cs:3.05,0.2) {collapse $\to$ penalty};
+      \end{axis}
+    \end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Which loss trains which router tensor}
+  \framesubtitle{One \code{backward()} per sequence; nothing else in the model receives updates}
+  \centering\small
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & $\mathcal L_{\mathrm{KL}}$ & $\mathcal L_{\mathrm{miss}}$ & $\mathcal L_{\mathrm{pred}}$ & $\mathcal L_{\mathrm{util}}$ \\
+    \midrule
+    $A_l$ projection, $128\times2816$ & {\color{good}\checkmark} via $w$ and later layers & {\color{good}\checkmark} & {\color{good}\checkmark} & {\color{good}\checkmark} if active \\
+    $\sigma_l$ input scale, $2816$ & {\color{good}\checkmark} & {\color{good}\checkmark} & {\color{good}\checkmark} & {\color{good}\checkmark} if active \\
+    $s_l$ per-expert scale, $128$ & {\color{good}\checkmark} & -- & -- & -- \\
+    \bottomrule
+  \end{tabular}
+  \vskip1.2em
+  \begin{tikzpicture}[font=\scriptsize]
+    \node[cst, text width=3.3cm] at (0,0) {never differentiated:\\top-8 selection, $C_{t,l}$, $\hat P_{t,l}$};
+    \node[cst, text width=3.3cm] at (3.9,0) {stored or fixed:\\teacher, $R$, $g_t$, $\omega_l$, $H^0_l$};
+    \node[cst, text width=3.3cm] at (7.8,0) {frozen:\\experts, attention, norms,\\embeddings, LM head};
+    \node[cst, text width=3.3cm] at (11.7,0) {prefix: \code{no\_grad},\\KV detached at the window start};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{The training loop}
+  \framesubtitle{400 optimizer steps on 2 $\times$ T4; the predictor is refit at every round boundary}
+  \centering
+  \begin{tikzpicture}[font=\scriptsize]
+    \node[box, text width=2.3cm] (tr) at (0,0) {random train trace\\\code{rng.integers}};
+    \node[box, text width=2.2cm] (a) at (2.9,0) {random window\\start $a$, $W{=}1024$};
+    \node[hot, text width=2.3cm] (seq) at (5.8,0) {\code{train\_sequence}\\4 losses, \code{backward}};
+    \node[box, text width=2.4cm] (acc) at (8.8,0) {accumulate 4 sequences\\(2 per GPU)};
+    \node[box, text width=2.5cm] (opt) at (11.9,0) {clip norm 1.0, AdamW\\lr $10^{-4}$, cosine, warm-up 50};
+    \draw[arr] (tr) -- (a); \draw[arr] (a) -- (seq); \draw[arr] (seq) -- (acc); \draw[arr] (acc) -- (opt);
+    \draw[arr] (opt.south) -- ++(0,-0.45) -| node[lab, pos=0.25, below]{next step} (tr.south);
+    \def\y{-2.4}
+    \draw[navy, line width=1.1pt, -{Stealth[length=2.5mm]}] (0,\y) -- (13.4,\y);
+    \foreach \x/\s in {0/0, 4.3/133, 8.6/266, 12.4/399} {
+      \draw[navy] (\x,\y-0.1) -- (\x,\y+0.1); \node[font=\tiny, below] at (\x,\y-0.1) {step \s};}
+    \foreach \x/\n in {4.3/1, 8.6/2, 12.4/3} \node[hot, font=\tiny, inner sep=2pt, minimum height=1.4em] at (\x,\y+0.5) {refit \n};
+    \node[lab] at (2.15,\y+0.3) {round 1};\node[lab] at (6.45,\y+0.3) {round 2};\node[lab] at (10.5,\y+0.3) {round 3};
+    \node[cst, text width=8.6cm] at (6.7,\y-1.15) {refit: re-trace 40 train sequences with the \textbf{current} routers,
+      2 epochs from the current predictor weights $\to$ \code{predictor\_round.pt}};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Why teacher-forced training carries over to generation}
+  \framesubtitle{The inputs are fixed; the routes, the cache and the losses all come from the student}
+  \centering
+  \begin{tikzpicture}[font=\scriptsize]
+    \node[okb, text width=3.1cm, minimum height=2.0cm] at (0,0) {\textbf{on-policy cache}\\$C_{t,l}$ replays the student's own hard routes};
+    \node[okb, text width=3.1cm, minimum height=2.0cm] at (3.65,0) {\textbf{on-policy text}\\traces are the original model's own answers};
+    \node[okb, text width=3.1cm, minimum height=2.0cm] at (7.3,0) {\textbf{same next token}\\$\mathcal L_{\mathrm{KL}}$ keeps the distribution, so decoding follows the same path};
+    \node[okb, text width=3.1cm, minimum height=2.0cm] at (10.95,0) {\textbf{guards}\\rank gate, token gate at uncertain steps, $\mathcal L_{\mathrm{util}}$};
+  \end{tikzpicture}
+  \vskip1.2em
+  \begin{tikzpicture}[font=\scriptsize]
+    \node[box, text width=5.2cm] at (0,0) {full back-propagation through a 4.7 K-token answer\\estimated \textbf{40--80 GB}};
+    \node[hot, text width=5.2cm] at (6.6,0) {1{,}024-token window + checkpointing\\\textbf{$\approx$7 GB} on one 16 GB T4};
+    \draw[arr] (2.7,0) -- (3.9,0);
+  \end{tikzpicture}
+  \vskip0.6em\src{Final quality is measured separately, by free generation in Ollama (\code{tools/eval\_ours\_ollama.py}).}
+\end{frame}
+
+\begin{frame}{Deployment: what ships}
+  \framesubtitle{The model needs only the patched weights; offloaded inference also needs the predictor and the eviction rule}
+  \centering
+  \begin{tikzpicture}[font=\scriptsize]
+    \node[hot, text width=2.6cm] (rp) at (0,0) {\code{router.pt}\\90 tensors, 10.9 M\\(0.043\%)};
+    \node[box, text width=2.8cm] (pt) at (3.6,0) {\code{eval\_ours\_ollama.py patch}\\write in place, F32,\\byte-checked};
+    \node[cold, text width=2.6cm] (gg) at (7.1,0) {patched Q4\_0 GGUF\\same shapes,\\no extra layers};
+    \node[okb, text width=3.2cm] (ol) at (11.0,0) {any GGUF runtime (Ollama)\\trained routing,\\\textbf{weights alone}};
+    \draw[arr] (rp) -- (pt); \draw[arr] (pt) -- (gg); \draw[arr] (gg) -- (ol);
+    \node[box, text width=3.0cm] (pr) at (3.6,-2.1) {\code{predictor\_round.pt}\\the last refit};
+    \node[box, text width=3.0cm] (pb) at (7.1,-2.1) {ProbBelady eviction\\runtime code, 29 slots};
+    \node[hot, text width=3.2cm] (off) at (11.0,-2.1) {offloaded runtime\\the setup the routers\\were trained for};
+    \draw[arr] (gg.south) -- ++(0,-0.45) -| (off.north);
+    \draw[arr] (pr) -- (pb); \draw[arr] (pb) -- (off);
+  \end{tikzpicture}
+  \vskip0.8em
+  \src{No LoRA head or adapter. The demo server and Ollama run LRU / FIFO, not ProbBelady.}
+\end{frame}
+
+% ================================================================================================== part 3
+{\setbeamertemplate{footline}{}
+\begin{frame}
+  \vskip2.2em
+  {\color{ours}\rule{2.4em}{2pt}}\par\vskip0.6em
+  {\titlefont\fontsize{30}{34}\selectfont\color{titleblue}Results and discussion\par}
+  \vskip0.4em{\large\color{muted}LiveCodeBench v6, Gemma 4 26B-A4B, $k=29$ of 128 slots per layer\par}
+  \vskip0.3em{\small\color{muted}Kingshuk Patra (24AI10031)\par}
+  \vfill
+  {\color{rule}\rule{\linewidth}{0.6pt}}\vskip0.8em
+  \begin{columns}[T,onlytextwidth]
+    \column{0.31\textwidth}\stat{4.6$\times$}{ours}{fewer expert copies per answer}\par\vskip3pt{\scriptsize\color{muted}289{,}908 $\to$ 62{,}857 vs.\ original + LRU}
+    \column{0.31\textwidth}\stat{0.71$\times$}{good}{transfers with $\mathcal L_{\mathrm{pred}}$, matched KL}\par\vskip3pt{\scriptsize\color{muted}95\% CI [0.707, 0.715], 65/65 problems}
+    \column{0.31\textwidth}\stat{$-$4.7 pts}{navy}{pass@1, 81.9\% $\to$ 77.2\%}\par\vskip3pt{\scriptsize\color{muted}paired 95\% CI [$-$9.7, 0.0]; hard $-$20 pts}
+  \end{columns}
+  \vskip2.2em
+\end{frame}}
+
+\begin{frame}{Eviction alone is bounded at 2.0$\times$ over FIFO}
+  \framesubtitle{Gates 1 and 2: 260 original eval traces, decode misses, 29 slots per layer}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.55\textwidth}
+    \begin{tikzpicture}
+      \begin{axis}[slide, xbar, width=8.2cm, height=5.4cm, bar width=0.42cm, xmin=0, xmax=44,
+          symbolic y coords={Belady,ProbBelady,LFRU,LRU,FIFO}, ytick={Belady,ProbBelady,LFRU,LRU,FIFO}, y dir=normal,
+          yticklabels={Belady (offline),ProbBelady (ours),LFRU,LRU,FIFO},
+          xlabel={decode miss rate on original routes (\%)}, nodes near coords, nodes near coords align={horizontal},
+          xmajorgrids, enlarge y limits=0.15, bar shift=0pt]
+        \addplot[fill=good, draw=none] coordinates {(18.4,Belady)};
+        \addplot[fill=ours, draw=none] coordinates {(27.0,ProbBelady)};
+        \addplot[fill=orig, draw=none] coordinates {(28.6,LFRU)};
+        \addplot[fill=orig, draw=none] coordinates {(32.8,LRU)};
+        \addplot[fill=fifo, draw=none] coordinates {(37.1,FIFO)};
+      \end{axis}
+    \end{tikzpicture}
+    \column{0.42\textwidth}\small
+    \begin{itemize}\setlength{\itemsep}{0.7em}
+      \item \textbf{Belady} (oracle): 37.1\% $\to$ 18.4\%, the floor on fixed routes
+      \item \textbf{ProbBelady}: best online rule, but closes only \textbf{15.7\%} of the LFRU $\to$ Belady gap (target 50\%)
+      \item Prefetching and thinking-only demotion: no effect
+      \item[] {\color{ours}\bfseries$\Rightarrow$ going below 18.4\% needs different routes}
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Trained routers cut transfers 4.6$\times$ and beat original Belady}
+  \framesubtitle{Final paired evaluation, 65 eval problems generated in stock Ollama (260 original vs.\ 164 trained answers)}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.55\textwidth}
+    \begin{tikzpicture}
+      \begin{axis}[slide, ybar, width=8.4cm, height=5.6cm, bar width=0.6cm, ymin=0, ymax=330,
+          symbolic x coords={LRU,ProbBelady,Belady}, xtick=data, xticklabels={LRU,ProbBelady,Belady (optimal)},
+          ylabel={transfers per answer (thousands)}, nodes near coords, ymajorgrids, enlarge x limits=0.22,
+          area legend, legend columns=2, legend style={at={(0.5,-0.16)}, anchor=north}]
+        \addplot[fill=orig, draw=none] coordinates {(LRU,289.9) (ProbBelady,238.3) (Belady,162.5)};
+        \addplot[fill=ours, draw=none] coordinates {(LRU,80.6) (ProbBelady,62.9) (Belady,41.9)};
+        \legend{original routers, trained routers}
+      \end{axis}
+    \end{tikzpicture}
+    \column{0.42\textwidth}
+    \stat{4.6$\times$}{ours}{trained + ProbBelady vs.\ original + LRU}\par\vskip2pt{\scriptsize\color{muted}ratio 0.217, 95\% CI [0.209, 0.225]; 7.0\% miss rate}\par\vskip0.7em
+    \stat{8.9\% vs 18.4\%}{good}{trained + plain LRU beats original Belady}\par\vskip0.7em
+    \stat{86.6 vs 120.1}{navy}{distinct experts per layer per answer}\par\vskip2pt{\scriptsize\color{muted}usage entropy 4.21 $\to$ 3.39 nats, no collapse}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Measured PCIe copy time on an RTX 5060 Laptop GPU}
+  \framesubtitle{3.19 MiB Q4\_0 experts, 8 back-to-back from pinned memory: 179 $\mu$s each (PCIe 5.0 $\times$8, 18.7 GB/s)}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[slide, xbar, width=12.6cm, height=4.4cm, bar width=0.55cm, xmin=0, xmax=82,
+        symbolic y coords={ours,bel,lru}, ytick={ours,bel,lru}, yticklabels={trained + ProbBelady,original + Belady (opt.),original + LRU},
+        xlabel={host-to-device copy time per answer (s)}, xmajorgrids, enlarge y limits=0.3, bar shift=0pt,
+        nodes near coords, nodes near coords align={horizontal},
+        point meta=explicit symbolic]
+      \addplot[fill=ours, draw=none] coordinates {(11.2,ours) [11.2 s \,\textperiodcentered\, 210 GB \,\textperiodcentered\, 3.0 ms/token]};
+      \addplot[fill=good, draw=none] coordinates {(29.1,bel) [29.1 s \,\textperiodcentered\, 544 GB \,\textperiodcentered\, 7.9 ms/token]};
+      \addplot[fill=orig, draw=none] coordinates {(51.9,lru) [51.9 s \,\textperiodcentered\, 970 GB \,\textperiodcentered\, 14.1 ms/token]};
+    \end{axis}
+  \end{tikzpicture}
+  \vskip0.4em
+  \src{Bytes = transfers $\times$ 3.19 MiB; time = transfers $\times$ 179 $\mu$s. Copy time only: a real runtime overlaps copies with compute.}
+\end{frame}
+
+\begin{frame}{Quality drops 4.7 points, driven by truncation}
+  \framesubtitle{Execution-graded LiveCodeBench v6 (private tests); paired 95\% CI [$-$9.7, 0.0] misses the $\pm$3-point margin}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.52\textwidth}
+    \begin{tikzpicture}
+      \begin{axis}[slide, ybar, width=8.0cm, height=5.4cm, bar width=0.42cm, ymin=0, ymax=112,
+          symbolic x coords={Easy,Medium,Hard,All}, xtick=data,
+          xticklabels={Easy (26),Medium (22),Hard (17),All (65)}, ylabel={pass@1 (\%)},
+          nodes near coords, ymajorgrids, enlarge x limits=0.15,
+          area legend, legend columns=2, legend style={at={(0.5,-0.16)}, anchor=north}]
+        \addplot[fill=orig, draw=none] coordinates {(Easy,98.1) (Medium,79.5) (Hard,60.3) (All,81.9)};
+        \addplot[fill=ours, draw=none] coordinates {(Easy,98.1) (Medium,81.1) (Hard,40.2) (All,77.2)};
+        \legend{original, trained}
+      \end{axis}
+    \end{tikzpicture}
+    \column{0.45\textwidth}\scriptsize
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabular}{@{}lrr@{}}
+      \toprule
+      & \textbf{original} & \textbf{trained} \\
+      \midrule
+      all private tests pass & 81.9\% & 77.4\% \\
+      no code (truncated) & 13.1\% & \textbf{\color{ours}16.5\%} \\
+      wrong answer & 0.8\% & \textbf{\color{good}0.0\%} \\
+      thinking cap hit (3{,}072) & 81.9\% & 84.9\% \\
+      answer truncated (1{,}536) & 14.6\% & \textbf{\color{ours}18.7\%} \\
+      \bottomrule
+    \end{tabular}
+    \vskip0.8em\small
+    {\color{navy}\bfseries Finished programs are never wrong;} the drop matches more truncation (+3.4 and +4.1 pts).
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ablation: $\mathcal L_{\mathrm{pred}}$ cuts transfers 29\% at matched KL}
+  \framesubtitle{Seven checkpoints rescored on all 130 dev traces (65 problems)}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.56\textwidth}
+    \begin{tikzpicture}
+      \begin{axis}[slide, width=8.6cm, height=5.8cm, xmin=-0.001, xmax=0.028, ymin=30, ymax=260,
+          xlabel={output KL to the original model}, ylabel={ProbBelady transfers per trace (k)}, grid=major,
+          scaled x ticks=false, xticklabel style={/pgf/number format/fixed, /pgf/number format/precision=3},
+          legend style={at={(0.98,0.98)}, anchor=north east}, dotlegend]
+        \addplot[only marks, mark=*, mark size=2.6pt, color=orig] coordinates {(0.0001,240.0)};
+        \addplot[only marks, mark=*, mark size=2.6pt, color=good] coordinates {(0.0065,137.4) (0.0066,136.8) (0.0100,109.3) (0.0098,108.3)};
+        \addplot[only marks, mark=*, mark size=2.6pt, color=ours] coordinates {(0.0108,77.0) (0.0144,59.7) (0.0252,48.5)};
+        \legend{original, $\mu=0$, $\mu>0$}
+        \draw[-{Stealth[length=2mm]}, navy, line width=0.8pt] (axis cs:0.0099,104) -- (axis cs:0.0107,81);
+        \node[font=\tiny, anchor=west] at (axis cs:0.0007,232) {original};
+        \node[font=\tiny, color=good, anchor=south] at (axis cs:0.0066,141) {$\lambda{=}0.1$ (133, 266)};
+        \node[font=\tiny, color=good, anchor=west] at (axis cs:0.0104,113) {$\lambda{=}0.3$, 2 seeds};
+        \node[font=\tiny, color=navy, anchor=east] at (axis cs:0.0098,90) {0.71$\times$};
+        \node[font=\tiny, color=ours, anchor=north] at (axis cs:0.0108,72) {$\mu{=}0.1$, 133};
+        \node[font=\tiny, color=ours, anchor=south] at (axis cs:0.0144,63) {main, 400};
+        \node[font=\tiny, color=ours, anchor=south] at (axis cs:0.0252,52) {$\mu{=}0.3$};
+      \end{axis}
+    \end{tikzpicture}
+    \column{0.41\textwidth}\small
+    \begin{itemize}\setlength{\itemsep}{0.6em}
+      \item \textbf{0.711$\times$} transfers vs.\ $\mu{=}0,\lambda{=}0.3$ at matched KL; wins on 65/65
+      \item two seeds agree within 1.9\%
+      \item without $\mathcal L_{\mathrm{pred}}$ training stalls after round 1 (137.4 k $\to$ 136.8 k)
+    \end{itemize}
+    \vskip0.4em
+    \begin{tikzpicture}\node[hot, text width=0.92\linewidth, align=left, font=\scriptsize] {%
+      \textbf{Mechanism falsified (Gate 4)}: gap / Belady \emph{grows} with $\mu$ (0.45 $\to$ 0.50 $\to$ 0.51).
+      $\mathcal L_{\mathrm{pred}}$ lowers inherent Belady misses rather than closing the online gap.};\end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ablation tables}
+  \framesubtitle{130 dev traces, means over traces; paired bootstrap over 65 problems}
+  \centering\scriptsize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    Checkpoint (step) & Output KL & ProbBelady & Belady & LRU & Gap / Belady & Entropy \\
+    \midrule
+    original routing & 0.0001 & 240{,}004 & 163{,}468 & 291{,}923 & 0.468 & 4.24 \\
+    $\mu=0,\lambda=0.1$ (133) & 0.0065 & 137{,}446 & 94{,}486 & 178{,}597 & 0.455 & 3.89 \\
+    $\mu=0,\lambda=0.1$ (266, stalled) & 0.0066 & 136{,}801 & 94{,}869 & 178{,}930 & 0.442 & 3.90 \\
+    $\mu=0,\lambda=0.3$ (seed 0, 133) & 0.0100 & 109{,}261 & 75{,}501 & 145{,}132 & 0.447 & 3.79 \\
+    $\mu=0,\lambda=0.3$ (seed 1, 133) & 0.0098 & 108{,}262 & 74{,}719 & 143{,}656 & 0.449 & 3.78 \\
+    \textbf{$\mu=0.1,\lambda=0.1$ (seed 1, 133)} & \textbf{0.0108} & \textbf{\color{ours}77{,}008} & \textbf{51{,}716} & \textbf{100{,}179} & \textbf{\color{ours}0.489} & \textbf{3.56} \\
+    \textbf{$\mu=0.1$, main run (400)} & \textbf{0.0144} & \textbf{\color{ours}59{,}715} & \textbf{39{,}732} & \textbf{76{,}797} & \textbf{\color{ours}0.503} & \textbf{3.41} \\
+    $\mu=0.3,\lambda=0.1$ (133) & 0.0252 & 48{,}480 & 32{,}119 & 62{,}458 & 0.509 & 3.30 \\
+    \bottomrule
+  \end{tabular}
+  \vskip0.9em
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    \multicolumn{3}{@{}l}{\textbf{\color{navy}Matched-KL pair}: ($\mu=0.1$, seed 1) / ($\mu=0,\lambda=0.3$, seed 1)} \\
+    \midrule
+    ProbBelady transfers & \textbf{\color{ours}0.711$\times$} & [0.707, 0.715] \\
+    Belady misses (inherent) & 0.692$\times$ & [0.688, 0.697] \\
+    online gap (ProbBelady $-$ Belady) & 0.754$\times$ & [0.749, 0.759] \\
+    output KL & 1.097$\times$ & [1.068, 1.128] \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Beyond edge offloading: server MoE inference}
+  \framesubtitle{Routing locality maps onto three datacenter bottlenecks}
+  \centering
+  \begin{tikzpicture}[font=\footnotesize]
+    \node[cold, text width=4.0cm, minimum height=2.6cm, align=left] at (0,0) {%
+      \textbf{Multi-GPU expert parallelism}\\[4pt]all-to-all dispatch on every token;\\locality allows hot-expert replication};
+    \node[hot, text width=4.0cm, minimum height=2.6cm, align=left] at (4.75,0) {%
+      \textbf{HBM-bound batched decode}\\[4pt]scattered tiny GEMMs;\\a smaller working set packs tokens per expert};
+    \node[okb, text width=4.0cm, minimum height=2.6cm, align=left] at (9.5,0) {%
+      \textbf{Server DRAM / CXL pools}\\[4pt]500B--1T models offload cold experts:\\the same miss problem, scaled up};
+    \node[box, text width=13.4cm, align=left] at (4.75,-2.3) {%
+      \textbf{Tension}: in large-batch expert parallelism, collapsed diversity creates straggler GPUs, so per-sequence
+      locality needs a global load-balance guard such as $\mathcal L_{\mathrm{util}}$.};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Further discussion I: stateful, dynamic-$p_t$ routing}
+  \framesubtitle{Condition the router on the cache: choose which experts and how many}
+  \centering
+  \begin{tikzpicture}[font=\scriptsize]
+    \node[box, text width=2.6cm, minimum height=1.6cm] (a) at (0,0) {\textbf{subset sequence}\\$S_1,\dots,S_{t-1}$\\$|S_t|=p_t\le128$};
+    \node[cold, text width=2.6cm, minimum height=1.6cm] (b) at (3.6,0) {\textbf{set encoder} $\to\mathbb R^d$\\DeepSets / PMA\\keys tied to $A_l$};
+    \node[okb, text width=2.6cm, minimum height=1.6cm] (c) at (7.2,0) {\textbf{causal context} $c_t$\\SSM / GRU\\+ resident span $U_t$};
+    \node[hot, text width=2.6cm, minimum height=1.6cm] (d) at (10.8,0) {\textbf{dynamic-$p_t$ router}\\on $(r_t, c_t, C_{t-1})$\\top-$p$ / sparsemax};
+    \draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d);
+    \node[cst, text width=6.0cm, align=left] at (2.3,-2.2) {%
+      \textbf{grounding}: each expert already has a key $a_i$ (row of $A_l$);
+      $r_t=\Pi_{U_t}(r_t)+r_t^{\perp}$ separates routine tokens (stay in cache) from pivots (pay the miss);
+      $d=O(p\log(N/p))\approx32$--$64$};
+    \node[cst, text width=6.0cm, align=left] at (9.0,-2.2) {%
+      \textbf{why}: today's router is stateless and always fires 8 experts. Routine tokens could use 4--6 resident
+      experts and save budget for hard pivots ($p_t\ge8$). Needs a small runtime hook, $O(p_t d)$ per layer.};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Further discussion II: next experiments}
+  \framesubtitle{Four follow-ups motivated by the evaluation and the gradient analysis}
+  \centering
+  \begin{tikzpicture}[font=\footnotesize]
+    \node[cold, text width=6.3cm, minimum height=2.3cm, align=left] at (0,0) {%
+      \textbf{1. Larger budgets, trace audit}\\[3pt]re-run hard problems at 6--8 K thinking tokens;
+      audit the 27 truncated traces: looping or genuine length?};
+    \node[okb, text width=6.3cm, minimum height=2.3cm, align=left] at (6.9,0) {%
+      \textbf{2. Sweep the KL--transfer frontier}\\[3pt]step 133 already gave 90\% of the reduction;
+      gentler $(\lambda,\mu)$ or $r_0=3\to4$ for the $\pm$3-point bar};
+    \node[hot, text width=6.3cm, minimum height=2.3cm, align=left] at (0,-2.6) {%
+      \textbf{3. Differentiable routing for $\mathcal L_{\mathrm{KL}}$}\\[3pt]$\partial\mathcal L_{\mathrm{KL}}/\partial z_e=0$ for
+      $e\notin S$; STE, Gumbel-top-$k$ or sparsemax remove the blind spot};
+    \node[box, text width=6.3cm, minimum height=2.3cm, align=left] at (6.9,-2.6) {%
+      \textbf{4. Fused async-prefetch Q4\_0 kernel}\\[3pt]ProbBelady + double-buffered H2D copies in llama.cpp
+      to turn 51.9 s $\to$ 11.2 s of copies into tokens/s};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Summary}
+  \framesubtitle{Training 0.043\% of the parameters reorganises routing past the eviction ceiling, at a hard-problem cost}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{tikzpicture}\node[okb, text width=0.92\linewidth, align=left, font=\footnotesize, minimum height=4.0cm] {%
+      \textbf{What held up}\\[4pt]
+      \textbullet\ \textbf{4.6$\times$} fewer transfers (51.9 s $\to$ 11.2 s of copies)\\[2pt]
+      \textbullet\ plain LRU on trained routes (8.9\%) beats original Belady (18.4\%)\\[2pt]
+      \textbullet\ 90 router tensors, $\approx$7 GB on a T4, stock Ollama\\[2pt]
+      \textbullet\ $\mathcal L_{\mathrm{pred}}$: 0.711$\times$ at matched KL, 2 seeds\\[2pt]
+      \textbullet\ easy and medium preserved; zero wrong answers};\end{tikzpicture}
+    \column{0.48\textwidth}
+    \begin{tikzpicture}\node[hot, text width=0.92\linewidth, align=left, font=\footnotesize, minimum height=4.0cm] {%
+      \textbf{Limitations and open questions}\\[4pt]
+      \textbullet\ pass@1 $-$4.7 pts (hard $-$20), with more truncation\\[2pt]
+      \textbullet\ mechanism falsified: gap / Belady grew with $\mu$\\[2pt]
+      \textbullet\ predictor alone is weak: 15.7\% of the gap, recall@8 0.40\\[2pt]
+      \textbullet\ 65 problems per split; bigger budgets, gentler $(\lambda,\mu)$ and stateful routers untested};\end{tikzpicture}
+  \end{columns}
+  \vskip0.9em
+  {\color{navy}\rule{\linewidth}{0.8pt}}\par\vskip0.3em
+  \small\textbf{\color{navy}Takeaway:} eviction alone caps out at 2$\times$; fine-tuning the routers cuts transfers 4.6$\times$ and
+  deploys in stock Ollama. Stateful, cache-conditioned routing is the path to recovering hard-problem accuracy.
+\end{frame}
+
+\end{document}
